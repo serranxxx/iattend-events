@@ -11,6 +11,10 @@ export type SideEventBody = {
   // hora): horas de pared ordenadas; `hour` siempre es la primera. Ausente
   // cuando hay una sola fecha.
   dates?: string[] | null;
+  // Hora de fin (opcional) de cada fecha: { "YYYY-MM-DD" (día de inicio):
+  // "YYYY-MM-DD HH:mm:00" } en hora de pared; puede ser del día siguiente.
+  // Ver `finDe` / `minutosDelMomento` en helpers/functions.ts.
+  ends?: Record<string, string> | null;
   // Huso horario IANA del venue (ej. "America/Tijuana"), resuelto por
   // iattend-vite a partir del estado de la dirección al guardar. Ausente
   // en eventos guardados antes de este cambio.

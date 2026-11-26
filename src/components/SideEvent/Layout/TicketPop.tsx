@@ -118,7 +118,8 @@ export default function TicketPop({ open, onClose, titulo, imagen, fecha, hora, 
             <span className={styles.titulo}>{titulo}</span>
             <span className={styles.cuando}>
               <b>{fecha}</b>
-              {hora && <><span aria-hidden>/</span><span>{hora}</span></>}
+              {/* Con hora de fin el horario baja a su renglón: sin la diagonal. */}
+              {hora && <>{!hora.includes("–") && <span aria-hidden>/</span>}<span>{hora}</span></>}
             </span>
             <span className={styles.campo}>
               <span className={styles.etiqueta}>Nombre</span>

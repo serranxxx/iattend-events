@@ -155,10 +155,17 @@
 
 .cuando {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: 2px 8px;
   font-size: 14px;
   color: rgba(255, 255, 255, 0.85);
+}
+
+/* Con hora de fin ("9:00 pm – 1:00 am") no cabe en un renglón: cada pieza
+   baja entera, sin partir la fecha ni el horario. */
+.cuando > * {
+  white-space: nowrap;
 }
 
 .cuando b {

@@ -12,7 +12,7 @@ import { LuCircleCheck, LuCircleX } from "react-icons/lu";
 import { FooterCompact } from "../FooterCompact/FooterCompact";
 import { FaLock } from "react-icons/fa";
 import {  SideGuestSubabasePayload } from "@/types/guests";
-import { darker, getEventDateOnly, itinerarioPorDia, lineasDeFechas, sombraDeTexto, colorDeVelo } from "@/helpers/functions";
+import { darker, finDe, getEventDateOnly, itinerarioPorDia, lineasDeFechas, sombraDeTexto, colorDeVelo } from "@/helpers/functions";
 import { ItinerarioWidget } from "./ItinerarioWidget";
 import { AnimatePresence, motion } from "motion/react";
 import SongPlayer from "@/components/Invitation/SongPlayer/SongPlayer";
@@ -1183,7 +1183,8 @@ export default function SideEvents({ info, password, preview, registroToken }: i
           // organizador).
           imagen={info.body?.wallet?.image || info.url_image || info.body?.image || null}
           fecha={fechaCorta(info.body?.hour)}
-          hora={hora12(info.body?.hour)}
+          // Con hora de fin: "8:00 pm – 1:00 am".
+          hora={[hora12(info.body?.hour), hora12(finDe(info.body))].filter(Boolean).join(" – ")}
           nombre={guestInfo?.name || "Invitado de ejemplo"}
           personas={guestInfo ? 1 + companions.filter((c) => c.state === "confirmado").length : 1}
           folio={estadoForm.folio}

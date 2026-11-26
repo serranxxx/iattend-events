@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { getTimezoneForState, itinerarioPorDia } from "@/helpers/functions";
+import { finDe, getTimezoneForState, itinerarioPorDia, minutosDelFin, minutosDelMomento } from "@/helpers/functions";
 import { IconoMomento } from "./IconoMomento";
 import { estiloDe } from "@/helpers/estilosBloque";
 import styles from "./itinerario-widget.module.css";
@@ -26,6 +26,7 @@ import styles from "./itinerario-widget.module.css";
 */
 
 type Body = Parameters<typeof itinerarioPorDia>[0] & {
+  ends?: Record<string, string> | null;
   timezone?: string | null;
   blockStyle?: string | null;
   address?: { state?: string | null } | null;
@@ -72,19 +73,19 @@ const diasEntre = (de: string, a: string) =>
   Math.round((Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10)) - Date.UTC(+de.slice(0, 4), +de.slice(5, 7) - 1, +de.slice(8, 10))) / 86_400_000);
 
 // Cuánto falta para un momento (o si ya está pasando / terminó). Sin la hora
-// del navegador todavía, nada.
-const cuandoEs = (dia: string | null, hora: string | null | undefined, hoy: string | null, ahoraMin: number | null) => {
+// del navegador todavía, nada. `t` y `ahoraRel` son minutos desde las 00:00
+// del día del momento (con la medianoche resuelta: 1500 = 1:00 del día
+// siguiente); `dura`, cuánto dura.
+const cuandoEs = (dia: string | null, t: number | null, hoy: string | null, ahoraRel: number | null, dura = DURACION_ULTIMO) => {
   if (!hoy || !dia) return null;
-  if (hoy < dia) {
+  const falta = t != null && ahoraRel != null ? t - ahoraRel : null;
+  if (hoy < dia && (falta == null || falta >= 12 * 60)) {
     const n = diasEntre(hoy, dia);
     return { texto: n === 1 ? "Mañana" : `En ${n} días`, ahora: false };
   }
-  if (hoy > dia) return { texto: "Terminó", ahora: false };
-  const t = minutos(hora);
-  if (t == null || ahoraMin == null) return { texto: "Hoy", ahora: false };
-  const falta = t - ahoraMin;
+  if (falta == null) return hoy > dia ? { texto: "Terminó", ahora: false } : { texto: "Hoy", ahora: false };
   if (falta > 0) return { texto: falta < 60 ? `En ${falta} min` : `En ${Math.round(falta / 60)} h`, ahora: false };
-  if (falta > -DURACION_ULTIMO) return { texto: "Ahora", ahora: true };
+  if (falta > -dura) return { texto: "Ahora", ahora: true };
   return { texto: "Terminó", ahora: false };
 };
 
@@ -117,43 +118,46 @@ export const ItinerarioWidget = ({ body, sinTitulo }: { body: Body; sinTitulo?: 
   const sel = Math.min(diaSel, Math.max(0, grupos.length - 1));
   const grupo = grupos[sel];
 
+  const dia = grupo?.dia ?? null;
+  // Minutos de cada momento desde las 00:00 de su día, con la medianoche
+  // resuelta (una hora menor que la de inicio del evento es del día siguiente).
+  const tDe = (m: { time?: string | null }) => minutosDelMomento(body, dia, m.time);
+
   // Momentos del día elegido, en orden de hora (los que no tienen hora, al final).
   const momentos = useMemo(() => {
     const lista = [...(grupo?.momentos ?? [])];
-    return lista.sort((a, b) => (minutos(a.time) ?? 24 * 60) - (minutos(b.time) ?? 24 * 60));
-  }, [grupo]);
+    return lista.sort((a, b) => (tDe(a) ?? 99 * 60) - (tDe(b) ?? 99 * 60));
+  }, [grupo, body]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Dónde va el día: antes, durante (con la hora) o después.
-  const dia = grupo?.dia ?? null;
-  const momento: "antes" | "hoy" | "despues" =
-    !dia || !hoy || hoy < dia ? "antes" : hoy > dia ? "despues" : "hoy";
+  // La hora de fin del evento ese día (opcional) y "ahora" contado desde las
+  // 00:00 del día elegido (antes del día, negativo; al día siguiente, +1440).
+  const finMin = minutosDelFin(body, dia);
+  const horaFin = /[ T](\d{2}:\d{2})/.exec(String(finDe(body, dia) ?? ""))?.[1] ?? null;
+  const ahoraRel = dia && hoy && ahoraMin != null ? diasEntre(dia, hoy) * 1440 + ahoraMin : null;
 
   // Estados por hora de pared: "ahora" es el último que ya empezó (hasta que
-  // empieza el siguiente; el último, una hora); antes de él, pasados.
+  // empieza el siguiente; el último, hasta la hora de fin o una hora); antes
+  // de él, pasados.
   const estados: Estado[] = useMemo(() => {
-    if (momento !== "hoy" || ahoraMin == null) return momentos.map(() => "siguiente");
+    if (ahoraRel == null) return momentos.map(() => "siguiente");
     let actual = -1;
     momentos.forEach((m, i) => {
-      const t = minutos(m.time);
-      if (t != null && t <= ahoraMin) actual = i;
+      const t = tDe(m);
+      if (t != null && t <= ahoraRel) actual = i;
     });
     const ultimo = momentos.length - 1;
-    const ultimoTerminado = actual === ultimo && (minutos(momentos[ultimo].time) ?? 0) + DURACION_ULTIMO <= ahoraMin;
+    const terminaEn = finMin ?? (tDe(momentos[ultimo] ?? {}) ?? 0) + DURACION_ULTIMO;
+    const ultimoTerminado = actual === ultimo && terminaEn <= ahoraRel;
     return momentos.map((_, i) => (i < actual || (ultimoTerminado && i === actual) ? "pasado" : i === actual ? "ahora" : "siguiente"));
-  }, [momentos, momento, ahoraMin]);
+  }, [momentos, ahoraRel, finMin]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Barra: de la primera a la última hora del día.
-  const horas = momentos.map((m) => minutos(m.time)).filter((t): t is number => t != null);
+  // Barra: de la primera hora del día a la hora de fin (o a la última).
+  const horas = momentos.map(tDe).filter((t): t is number => t != null);
   const inicio = horas.length ? Math.min(...horas) : null;
-  const fin = horas.length ? Math.max(...horas) : null;
-  const conBarra = inicio != null && fin != null && fin > inicio && momentos.length > 1;
-  const avance = !conBarra
-    ? 0
-    : momento === "despues" ? 100
-    : momento === "antes" || ahoraMin == null ? 0
-    : recortar(((ahoraMin - inicio!) / (fin! - inicio!)) * 100);
-  const empezo = (t: number | null) =>
-    t != null && (momento === "despues" || (momento === "hoy" && ahoraMin != null && t <= ahoraMin));
+  const fin = horas.length ? Math.max(...horas, finMin ?? -1) : null;
+  const conBarra = inicio != null && fin != null && fin > inicio && (momentos.length > 1 || finMin != null);
+  const avance = !conBarra || ahoraRel == null ? 0 : recortar(((ahoraRel - inicio!) / (fin! - inicio!)) * 100);
+  const empezo = (t: number | null) => t != null && ahoraRel != null && t <= ahoraRel;
   const dos = momentos.length <= 2;
 
   // Al cambiar de día: la lista anima su altura y las filas entran escalonadas
@@ -198,7 +202,8 @@ export const ItinerarioWidget = ({ body, sinTitulo }: { body: Body; sinTitulo?: 
   if (grupos.length === 1 && momentos.length === 1) {
     const m = momentos[0];
     const detalle = String(m.desc ?? m.place ?? "").trim();
-    const cuando = m.time ? cuandoEs(dia, m.time, hoy, ahoraMin) : null;
+    const t = tDe(m);
+    const cuando = m.time ? cuandoEs(dia, t, hoy, ahoraRel, finMin != null && t != null && finMin > t ? finMin - t : DURACION_ULTIMO) : null;
     return (
       <div className={`${styles.panel} ${styles.unico}`} data-estilo={estiloDe(body)}>
         {!sinTitulo && <span className={styles.titulo}>Itinerario</span>}
@@ -207,6 +212,7 @@ export const ItinerarioWidget = ({ body, sinTitulo }: { body: Body; sinTitulo?: 
             <>
               <div className={styles.unicoHora}>
                 <span className={styles.unicoTiempo}>{m.time}</span>
+                {horaFin && <span className={styles.unicoHasta}>hasta {horaFin}</span>}
                 {cuando && <span className={styles.unicoChip} data-ahora={cuando.ahora || undefined}>{cuando.texto}</span>}
               </div>
               <span className={styles.unicoDivisor} aria-hidden />
@@ -261,7 +267,7 @@ export const ItinerarioWidget = ({ body, sinTitulo }: { body: Body; sinTitulo?: 
             <span className={styles.riel} />
             <span className={styles.avance} style={{ width: `${avance}%` }} />
             {momentos.map((m) => {
-              const t = minutos(m.time);
+              const t = tDe(m);
               if (t == null) return null;
               return (
                 <span
@@ -273,9 +279,9 @@ export const ItinerarioWidget = ({ body, sinTitulo }: { body: Body; sinTitulo?: 
             })}
           </div>
           <div className={styles.etiquetas}>
-            <b>{momentos.find((m) => minutos(m.time) === inicio)?.time}</b>
+            <b>{momentos.find((m) => tDe(m) === inicio)?.time}</b>
             <span>{duracion(fin! - inicio!)}</span>
-            <b>{momentos.find((m) => minutos(m.time) === fin)?.time}</b>
+            <b>{finMin != null && finMin >= fin! ? horaFin : momentos.find((m) => tDe(m) === fin)?.time}</b>
           </div>
         </div>
       )}

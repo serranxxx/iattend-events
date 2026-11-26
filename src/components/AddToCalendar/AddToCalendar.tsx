@@ -119,13 +119,13 @@ export function googleUrl({ name, startDate, startTime, endTime, endDate, locati
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
-function outlookUrl({ name, startDate, startTime, endTime, location, description }: CalendarEvent) {
+function outlookUrl({ name, startDate, startTime, endTime, endDate, location, description }: CalendarEvent) {
   const iso = (d: string, t?: string) => `${d}${t ? `T${t}:00` : ""}`;
 
   const params = new URLSearchParams({
     subject:  name,
     startdt:  iso(startDate, startTime),
-    enddt:    iso(startDate, endTime ?? startTime),
+    enddt:    iso(endDate ?? startDate, endTime ?? startTime),
   });
   if (!startTime) params.set("allday", "true");
   if (location)    params.set("location", location);
