@@ -7,6 +7,7 @@ import { InvitationType, InvitationUIBundle, NewInvitation } from "@/types/new_i
 import { GuestSubabasePayload } from "@/types/guests";
 import { createClient } from "@/lib/supabase/client";
 import { darker, generateSimpleId } from "@/helpers/functions";
+import { tintaSobre, varsPintura, type EstiloResuelto, type Seccion } from "@/helpers/estiloPdf";
 import { PhotoWall } from "@/components/PhotoWall/PhotoWall";
 import CameraView from "../CameraView/CameraView";
 import LiaGuest from "../LiaGuest/LiaGuest";
@@ -46,6 +47,14 @@ type InvitationDockProps = {
   // Layout web: el dock vive dentro del panel de la portada (position
   // absolute) y se mide contra ese panel en vez de contra el viewport.
   container?: { w: number; h: number } | null;
+  // Invitación en PDF → Diseño → Edición avanzada (`data.estiloPdf`): colores
+  // y forma elegidos a mano encima de la paleta. Sin él, todo como siempre.
+  estilo?: EstiloResuelto | null;
+  // Muestrario del editor (Edición avanzada de la invitación en PDF): el dock
+  // abre en esa fase / herramienta y se puede usar completo (Pases, Fotos,
+  // Lia, Editar) sin tocar datos: confirmar o rechazar solo cambian la
+  // pantalla (gracias / recorrido / "no asistirás"). Ver MuestrarioPdf.tsx.
+  muestra?: { fase: DockPhase; tool?: DockTool } | null;
 };
 
 const newGuest = (invitationID: string): GuestSubabasePayload => ({
@@ -81,7 +90,7 @@ const newGuest = (invitationID: string): GuestSubabasePayload => ({
  */
 export default function InvitationDock({
   invitation, invitationID, ui, lang, type, dev, guestInfo, companions,
-  refreshGuest, onGuestCreated, hidden = false, scrolledDown = false, container = null,
+  refreshGuest, onGuestCreated, hidden = false, scrolledDown = false, container = null, estilo = null, muestra = null,
 }: InvitationDockProps) {
   const supabase = createClient();
   const t = getDockCopy(ui);
@@ -100,18 +109,21 @@ export default function InvitationDock({
   const restingPhase = (): DockPhase =>
     allGuests.some((g) => isGoingState(g.state)) ? "bar" : "pill";
 
-  const [phase, setPhase] = useState<DockPhase>("pill");
-  const [tool, setTool] = useState<DockTool | null>(null);
+  const [phase, setPhase] = useState<DockPhase>(muestra?.fase ?? "pill");
+  const [tool, setTool] = useState<DockTool | null>(muestra?.tool ?? null);
   const [fade, setFade] = useState(1);
-  const [edit, setEdit] = useState(false);
-  const [people, setPeople] = useState<DockPerson[]>([]);
+  const [edit, setEdit] = useState(muestra?.fase === "form" && Boolean(guestInfo));
+  const [people, setPeople] = useState<DockPerson[]>(() =>
+    muestra?.fase === "form"
+      ? allGuests.map((g, i) => ({ guest: g, name: g.name ?? "", going: isGoingState(g.state), editable: i > 0 && !g.name?.trim() }))
+      : []);
   const [openRows, setOpenRows] = useState<string[]>(["", ""]);
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState({ firstName: "", goingCount: 0, fromEdit: false });
   const [toast, setToast] = useState<string | null>(null);
   const [cardH, setCardH] = useState(420);
   const [viewport, setViewport] = useState({ w: 390, h: 844 });
-  const [liaMounted, setLiaMounted] = useState(false);
+  const [liaMounted, setLiaMounted] = useState(muestra?.tool === "lia");
   const [showCamera, setShowCamera] = useState(false);
 
   const swapTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -179,7 +191,7 @@ export default function InvitationDock({
   // ── Navegación ──
 
   const openForm = (isEdit: boolean, everyoneGoing = !isEdit) => {
-    if (dev) return;
+    if (dev && !muestra) return;
     go("form", () => {
       setTool(null);
       setEdit(isEdit);
@@ -257,6 +269,7 @@ export default function InvitationDock({
 
   const declineAll = async () => {
     if (saving || !guestInfo) return;
+    if (muestra) return go("declined", () => setEdit(false));
     setSaving(true);
     const now = new Date().toISOString();
     const { error } = await supabase.from("guests").upsert(
@@ -286,6 +299,14 @@ export default function InvitationDock({
       return;
     }
     if (goingCount === 0) return declineAll();
+    if (muestra) {
+      // Muestrario: la pantalla de gracias sin guardar nada.
+      const wasEdit = edit;
+      setSuccess({ firstName: (people[0]?.name ?? "").split(" ")[0], goingCount, fromEdit: wasEdit });
+      go("success", () => setEdit(false));
+      if (!wasEdit) setTimeout(fireConfetti, 250);
+      return;
+    }
 
     setSaving(true);
     const now = new Date().toISOString();
@@ -397,13 +418,15 @@ export default function InvitationDock({
   const cardW = Math.min(anchored ? 400 : 366, area.w - 24);
   const maxH = area.h - 40;
   const bottom = anchored ? 24 : 20;
+  // Edición avanzada: redondeos de la forma elegida (tabla del handoff).
+  const R = estilo?.radios;
   const dims = isPanel
-    ? { w: cardW, h: Math.min(tool === "passes" ? 590 : 700, maxH), r: 36, bottom }
+    ? { w: cardW, h: Math.min(tool === "passes" ? 590 : 700, maxH), r: R?.hoja ?? 36, bottom }
     : isCard
-      ? { w: cardW, h: Math.min(cardH, maxH), r: 32, bottom }
+      ? { w: cardW, h: Math.min(cardH, maxH), r: R?.hoja ?? 32, bottom }
       : phase === "bar"
-        ? { w: Math.min(354, area.w - 24), h: 68, r: 99, bottom }
-        : { w: 214, h: 56, r: 99, bottom };
+        ? { w: Math.min(354, area.w - 24), h: 68, r: R?.dock ?? 99, bottom }
+        : { w: 214, h: 56, r: R?.btn ?? 99, bottom };
 
   const morphClass = [
     styles.morph,
@@ -413,12 +436,74 @@ export default function InvitationDock({
     showCamera || (isCompact && hidden) ? styles.morph_hidden : "",
   ].join(" ");
 
+  // Controles del invitado (invitación en PDF, `estilo` = resolverEstilo):
+  // solo lo configurado cambia; lo demás queda como siempre (sin variable, el
+  // CSS de respaldo). Cada sección con sus colores (Editar / confirmar /
+  // gracias, Pases, Lia; el Wall conserva su diseño), el botón / la barra
+  // con el estilo de botón (Auto = el vidrio de siempre) y los radios de la forma.
+  const seccion: Seccion | null = isCard ? "editar" : isPanel && tool === "passes" ? "pases" : isPanel && tool === "lia" ? "lia" : null;
+  const hoja = estilo && seccion ? estilo.colores[seccion] : null;
+  const asignado = (slot: string) => Boolean(estilo && seccion && estilo.asignado(seccion, slot));
+  const tonos = hoja
+    ? {
+      primary: hoja.fondo ?? primary,
+      secondary: hoja.tarjetas ?? hoja.burbuja ?? secondary,
+      accent: hoja.texto ?? accent,
+      actions: hoja.acento ?? hoja.icono ?? actions,
+    }
+    : { primary, secondary, accent, actions };
+  const definidas = (o: Record<string, string | undefined | false | null>) =>
+    Object.fromEntries(Object.entries(o).filter(([, v]) => v)) as Record<string, string>;
+  const autoBoton = estilo?.estiloBoton === "auto";
+  const varsEstilo: Record<string, string> = estilo
+    ? definidas({
+      // Botón CONFIRMAR / barra del dock (dock.fondo / dock.icon; Auto = vidrio de siempre).
+      "--compacto-fondo": estilo.dock.bg,
+      "--compacto-texto": estilo.dock.color,
+      "--compacto-borde-linea": estilo.dock.border,
+      "--compacto-sombra": estilo.dock.sh,
+      // Pestañas del dock dentro de las hojas (Auto: fondo al 70 %, como siempre).
+      "--dock-fondo": autoBoton ? `color-mix(in srgb, ${estilo.colores.dock.fondo} 70%, transparent)` : estilo.dock.bg,
+      "--dock-texto": autoBoton ? estilo.colores.dock.icon : estilo.dock.color,
+      "--dock-borde-linea": autoBoton ? undefined : estilo.dock.border,
+      "--dock-activo": estilo.colores.dock.activa,
+      "--dock-activo-texto": estilo.colores.dock.activaTxt,
+      "--dock-radio": R && `${R.dock}px`,
+      "--dock-radio-in": R && `${R.dockIn}px`,
+      "--icono-radio": R && `${R.icono}px`,
+      "--burbuja-radio": R && `${R.burbuja}px`,
+      "--tarjeta-radio": R && `${R.tarjeta}px`,
+      "--boton-radio": R && `${R.btn}px`,
+      "--cerrar-radio": R && `${R.cerrar}px`,
+      // Guardar cambios / Confirmar con el estilo de botón elegido (editar.texto / editar.fondo).
+      ...(estilo.guardar ? varsPintura("--boton", estilo.guardar, R?.btn) : {}),
+      ...(seccion && hoja ? {
+        "--ink": asignado("texto") ? hoja.texto : undefined,
+        "--hoja-sombra": estilo.sombras[seccion],
+        ...(estilo.cerrar ? varsPintura("--cerrar", estilo.cerrar[seccion], R?.cerrar) : {}),
+      } : {}),
+      ...((seccion === "pases" || seccion === "lia") && hoja ? {
+        "--icono-fondo": hoja.icono,
+        "--icono-tinta": asignado("icono") && hoja.icono ? tintaSobre(hoja.icono) : undefined,
+      } : {}),
+      ...(seccion === "lia" && hoja ? {
+        "--tarjeta": hoja.burbuja,
+        "--tarjeta-tinta": hoja.burbuja && tintaSobre(hoja.burbuja),
+        "--burbuja-tuya": asignado("tuya") ? hoja.tuya : undefined,
+        "--burbuja-tuya-tinta": asignado("tuya") && hoja.tuya ? tintaSobre(hoja.tuya) : undefined,
+      } : {}),
+      ...(seccion === "editar" && hoja ? { "--tarjeta": hoja.tarjetas, "--acento-tinta": hoja.acentoTxt } : {}),
+    })
+    : {};
+
   const cssVars = {
-    "--primary": primary,
-    "--accent": accent,
-    "--actions": actions,
-    "--ink": darker(accent, 0.63) ?? accent,
+    "--primary": tonos.primary,
+    "--accent": tonos.accent,
+    "--actions": tonos.actions,
+    "--ink": darker(tonos.accent, 0.63) ?? tonos.accent,
+    // (con Edición avanzada, --ink = el texto de la sección: va en varsEstilo)
     "--serif": `'${serif}', serif`,
+    ...varsEstilo,
   } as React.CSSProperties;
 
   const eyebrow = phase === "form"
@@ -451,7 +536,13 @@ export default function InvitationDock({
 
       <div
         className={morphClass}
-        style={{ ...cssVars, ...FROST, width: dims.w, height: dims.h, borderRadius: dims.r, bottom: dims.bottom }}
+        style={{
+          ...cssVars,
+          ...FROST,
+          // Piel elegida (botón / barra): su desenfoque en lugar del vidrio.
+          ...(isCompact && estilo ? { backdropFilter: estilo.dock.blur, WebkitBackdropFilter: estilo.dock.blur } : {}),
+          width: dims.w, height: dims.h, borderRadius: dims.r, bottom: dims.bottom,
+        }}
         role={isCard || isPanel ? "dialog" : undefined}
         aria-modal={isCard || isPanel ? true : undefined}
       >
@@ -593,7 +684,9 @@ export default function InvitationDock({
                   invitation={invitation}
                   invitationID={invitationID}
                   guests={ticketGuests}
-                  colors={{ primary, secondary, accent }}
+                  colors={seccion === "pases" && hoja
+                    ? { primary: hoja.pase ?? primary, secondary, accent: hoja.qr ?? accent }
+                    : { primary, secondary, accent }}
                 />
               )}
               {/* "Ver en vivo" del editor (dev, sin invitación real): fotos y

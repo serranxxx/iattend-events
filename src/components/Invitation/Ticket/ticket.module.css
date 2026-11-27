@@ -189,7 +189,8 @@
   flex: 0 0 290px;
   max-width: 290px;
   min-width: 290px;
-  border-radius: 30px;
+  /* --tarjeta-radio: Edición avanzada de la invitación en PDF (forma). */
+  border-radius: var(--tarjeta-radio, 30px);
   scroll-snap-align: center;
   backdrop-filter: none;
   box-shadow: 0 6px 20px rgba(60, 20, 10, 0.22);

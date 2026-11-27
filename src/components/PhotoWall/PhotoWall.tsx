@@ -160,14 +160,17 @@ export function PhotoWall({ eventId, eventTitle, onClose, onOpenCamera, shareCom
     guestNameRef.current = localStorage.getItem(`guest_${eventId}`) ?? "";
   }, [eventId]);
 
-  // Force black body background (Safari margin fix)
+  // Force black body background (Safari margin fix). Solo a pantalla
+  // completa: dentro del dock (`embedded`) pintaba de negro la página de
+  // atrás (p. ej. el muestrario de la Edición avanzada del editor).
   useEffect(() => {
+    if (embedded) return;
     const prevBg = document.body.style.backgroundColor;
     document.body.style.backgroundColor = "#000";
     return () => {
       document.body.style.backgroundColor = prevBg;
     };
-  }, []);
+  }, [embedded]);
 
   // Cleanup single-tap timer on unmount
   useEffect(() => {

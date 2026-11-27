@@ -1,6 +1,7 @@
 "use client";
 import Invitation from "@/components/Invitation/Invitation/Invitation";
 import InvitacionPdf from "@/components/InvitacionPdf/InvitacionPdf";
+import MuestrarioPdf from "@/components/InvitacionPdf/MuestrarioPdf";
 import { esPdf } from "@/helpers/pdfInvitacion";
 import { borrarEnSeccion, esBorrador, trazoNuevo, type Pincel } from "@/helpers/dibujoInvitacion";
 import uiES from "@/data/ui/invitation_ui_es";
@@ -98,6 +99,11 @@ export default function HostClient({ textures, giftBrands }: Props) {
   const [vistaConfirmada, setVistaConfirmada] = useState(false);
   // Plan de la invitación (solo "Ver en vivo" del editor; HOST_PROPS.plan).
   const [plan, setPlan] = useState<string | null>(null);
+  // Editor → Diseño → Edición avanzada (invitación en PDF): el muestrario del
+  // dock / la confirmación en lugar de la pieza (HOST_PROPS.muestrario).
+  // Valor = la página que se está editando ("boton", "dock", "pases", "lia",
+  // "confirmar"…): el dock del muestrario la abre.
+  const [muestrario, setMuestrario] = useState<string | null>(null);
   // Dibujar a pantalla completa (editor): la pieza a todo su largo; el valor
   // es el alto de una pantalla en px (Invitation `completa`).
   const [completa, setCompleta] = useState<number | null>(null);
@@ -155,6 +161,7 @@ export default function HostClient({ textures, giftBrands }: Props) {
         setEditMode(Boolean(payload.editMode));
         setVistaConfirmada(Boolean(payload.vistaConfirmada));
         setPlan((payload.plan as string) ?? null);
+        setMuestrario(payload.muestrario ? String(payload.muestrario) : null);
         setSelectedSection((payload.selectedSection as string) ?? null);
         setTextBar(Boolean(payload.textBar));
         // Editor del celular: botones de edición a la medida del dedo
@@ -457,6 +464,25 @@ export default function HostClient({ textures, giftBrands }: Props) {
 
   // Invitación en PDF: la misma pieza que ve el invitado (editMode = tocar el
   // PDF lo elige; "Ver en vivo" = botones inertes). Ver InvitacionPdf.tsx.
+  if (invitation && esPdf(invitation) && muestrario) {
+    return (
+      <div ref={rootRef} style={{ width: "max-content" }}>
+        <MuestrarioPdf
+          invitation={invitation}
+          ui={ui}
+          plan={plan ?? "lite"}
+          lang={lang}
+          pagina={muestrario}
+          onElegirSlot={(seccion, slot) => {
+            const msg = { type: "REMOTE_ESTILO_SLOT", payload: { seccion, slot } };
+            if (hostOrigin) window.parent?.postMessage(msg, hostOrigin);
+            else ALLOWED_ORIGINS.forEach((o) => window.parent?.postMessage(msg, o));
+          }}
+        />
+      </div>
+    );
+  }
+
   if (invitation && esPdf(invitation)) {
     return (
       <div ref={rootRef} style={{ width: '100%'}}>

@@ -446,19 +446,54 @@
   box-shadow: 0 4px 12px rgba(12, 23, 27, 0.3);
 }
 
-/* Un módulo deshabilitado y vacío no tendría alto: deja lugar al botón. */
+/* Módulo oculto (modo edición): en lugar del módulo, un recuadro compacto
+   con qué es y "Activar …". */
 .editZone[data-disabled] {
-  min-height: 120px;
   justify-content: center;
 }
 
-.zoneDimmed {
-  opacity: 0.35;
-  filter: grayscale(0.6);
-  width: 100%;
+/* Varios ocultos seguidos no dejan huecos grandes. */
+.invitation_main_cont > .editZone[data-disabled],
+.split_main > .editZone[data-disabled] {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.hiddenCard {
+  width: min(100%, 340px);
+  margin: 0 auto;
+  padding: 16px 18px;
+  box-sizing: border-box;
+  border-radius: 20px;
+  border: 1.5px dashed rgba(41, 38, 45, 0.22);
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 8px;
+  text-align: center;
+  font-family: system-ui, -apple-system, sans-serif;
+  color: #29262D;
+}
+
+.hiddenLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(41, 38, 45, 0.6);
+}
+
+.hiddenDesc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: rgba(41, 38, 45, 0.75);
 }
 
 /* Botones de vidrio (ocultar / activar): discretos, no CTA. */
@@ -490,13 +525,9 @@
   right: 10px;
 }
 
-/* "Activar …" sobre el módulo deshabilitado, al centro. */
+/* "Activar …" dentro del recuadro del módulo oculto. */
 .zoneActivate {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 80;
+  margin-top: 2px;
   padding: 0 14px 0 12px;
   font-family: system-ui, -apple-system, sans-serif;
   font-size: 13px;

@@ -33,6 +33,7 @@ import SongPlayer from "@/components/Invitation/SongPlayer/SongPlayer";
 import { createClient } from "@/lib/supabase/client";
 import type { Texture } from "@/lib/textures/cache";
 import { coloresDe, datosPdf } from "@/helpers/pdfInvitacion";
+import { estiloConfirmar, resolverEstilo } from "@/helpers/estiloPdf";
 import type { GuestSubabasePayload } from "@/types/guests";
 import type { InvitationType, InvitationUIBundle, NewInvitation } from "@/types/new_invitation";
 import styles from "./invitacion-pdf.module.css";
@@ -87,6 +88,18 @@ export default function InvitacionPdf({
   const elementos = invitation?.decorations?.pdf ?? [];
   const cancion = invitation?.cover?.song as React.ComponentProps<typeof SongPlayer>["song"] | null | undefined;
   const colores = coloresDe(invitation);
+  // Diseño → Edición avanzada (`data.estiloPdf`): colores y forma elegidos a
+  // mano encima de la paleta. Lo que no se eligió sale de la paleta.
+  const estilo = resolverEstilo(invitation);
+  // Lite / Paperless: botón flotante y hoja de confirmar (sección Editar).
+  const conf = estiloConfirmar(estilo);
+  const hoja = conf?.colores ?? { primary: colores.primary, secondary: colores.secondary, accent: colores.accent, actions: colores.actions };
+  const boton = conf?.boton;
+  const botonHoja = conf?.botonHoja;
+  // El formulario de confirmar pinta con generals.colors: se le pasan los de la sección Editar.
+  const invitacionHoja = conf
+    ? ({ ...invitation, generals: { ...invitation.generals, colors: { ...invitation.generals?.colors, ...conf.colores } } } as NewInvitation)
+    : invitation;
 
   const textureId = invitation.generals?.texture ?? textures[0]?.id;
   const tex = textureOverride ?? textures.find((t) => t.id === textureId);
@@ -157,7 +170,9 @@ export default function InvitacionPdf({
     return () => clearTimeout(t);
   }, [saludo]);
 
-  // Al bajar, el botón se encoge un poco (como en la invitación normal).
+  // Al bajar, el botón se encoge un poco (como en la invitación normal). En
+  // la vista previa del editor (lienzo y "Ver en vivo", `dev`) va siempre en
+  // su tamaño pequeño.
   useEffect(() => {
     let ultimo = window.scrollY;
     const onScroll = () => {
@@ -191,6 +206,19 @@ export default function InvitacionPdf({
   }, [colores.primary]);
 
   const elegir = editMode && onSelectSection ? () => onSelectSection("pdf") : undefined;
+  // Editor: tocar CONFIRMAR / el dock abre Diseño → Personalización avanzada
+  // (REMOTE_SELECT_SECTION "estilo-pdf"); el clic no llega a los botones.
+  const abrirPersonalizacion = editMode
+    ? {
+      style: { cursor: "pointer" },
+      title: "Controles del invitado",
+      onClickCapture: (e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onSelectSection?.("estilo-pdf");
+      },
+    }
+    : {};
 
   return (
     <div className={styles.pagina} style={{ background: colores.primary }}>
@@ -313,7 +341,7 @@ export default function InvitacionPdf({
       {/* Plan Pro: el mismo dock que la invitación normal (confirmación,
           pases, Lia, Photo Wall). Los demás planes: la barra de confirmar. */}
       {validated && pro && (
-        <div style={editMode ? { pointerEvents: "none" } : undefined}>
+        <div {...abrirPersonalizacion}>
           <InvitationDock
             invitation={invitation}
             invitationID={invitationID}
@@ -325,14 +353,16 @@ export default function InvitacionPdf({
             companions={companions}
             refreshGuest={refreshGuest}
             onGuestCreated={(code) => entrar(code, { silencioso: true })}
-            scrolledDown={bajando}
+            scrolledDown={bajando || dev}
+            estilo={estilo}
           />
         </div>
       )}
 
       {validated && !pro && (
-        // Editando, los botones solo se miran (como en la invitación normal).
-        <div style={editMode ? { pointerEvents: "none" } : undefined}>
+        // Editando, los botones no hacen lo suyo: tocarlos abre la
+        // Personalización avanzada del editor.
+        <div {...abrirPersonalizacion}>
           <InvitationControlBar
             // Confirmado → "Editar respuesta" (como Lite) en cualquier plan;
             // paperless sigue confirmando por WhatsApp.
@@ -347,21 +377,22 @@ export default function InvitacionPdf({
             accent={colores.primary}
             pillBackground={`${colores.actions}b3`}
             phone_number={phone_number}
-            scrolledDown={bajando}
+            scrolledDown={bajando || dev}
             onOpenConfirm={() => setOpen(true)}
+            boton={boton}
           />
         </div>
       )}
 
       <SlideOverlay open={open}>
-        <div className={styles.hoja} style={{ backgroundColor: colores.primary }}>
+        <div className={styles.hoja} style={{ backgroundColor: hoja.primary }}>
           <div className={styles.hojaCabeza}>
-            <span style={{ fontSize: 20, color: colores.accent }}>{ui?.confirm?.drawerTitle}</span>
+            <span style={{ fontSize: 20, color: hoja.accent }}>{ui?.confirm?.drawerTitle}</span>
             <button
               onClick={() => setOpen(false)}
               aria-label={ui?.liaGuest?.close ?? "Cerrar"}
               className={styles.cerrar}
-              style={{ color: colores.accent }}
+              style={conf?.cerrar ? { color: conf.cerrar.color, background: conf.cerrar.bg, border: conf.cerrar.border, boxShadow: conf.cerrar.sh, backdropFilter: conf.cerrar.blur, borderRadius: conf.radioCerrar } : { color: hoja.accent, ...(conf?.radioCerrar != null ? { borderRadius: conf.radioCerrar } : {}) }}
             >
               <X size={24} />
             </button>
@@ -372,9 +403,10 @@ export default function InvitacionPdf({
                 key={guestInfo?.state ?? "abierta"}
                 invitationID={invitationID}
                 ui={ui}
-                invitation={invitation}
+                invitation={invitacionHoja}
                 guestInfo={guestInfo}
                 refreshGuest={refreshGuest}
+                boton={botonHoja}
               />
             )}
           </div>

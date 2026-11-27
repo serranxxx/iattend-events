@@ -106,6 +106,36 @@ const MODULE_NAME: Record<"es" | "en", Record<number, string>> = {
   es: { 1: "Bienvenida", 2: "Personas", 3: "Cita", 4: "Itinerario", 5: "Dresscode", 6: "Regalos", 7: "Destinos", 8: "Avisos", 9: "Galería" },
   en: { 1: "Welcome", 2: "People", 3: "Quote", 4: "Itinerary", 5: "Dress code", 6: "Gifts", 7: "Destinations", 8: "Notices", 9: "Gallery" },
 };
+// Qué es cada módulo, para el recuadro de un módulo oculto en el modo edición
+// (en lugar de dibujar el módulo completo y opaco).
+const MODULE_DESC: Record<"es" | "en", Record<number, string>> = {
+  es: {
+    1: "Un mensaje de bienvenida para tus invitados.",
+    2: "Padres, padrinos y las personas importantes de tu evento.",
+    3: "Una frase o cita que los represente.",
+    4: "Los horarios y lugares de cada momento del evento.",
+    5: "Cómo vestirse para el evento.",
+    6: "Mesas de regalos y datos para transferencias.",
+    7: "Lugares para hospedarse, pasear y comer.",
+    8: "Avisos importantes para tus invitados.",
+    9: "Una galería con sus fotos.",
+  },
+  en: {
+    1: "A welcome message for your guests.",
+    2: "Parents, sponsors and the important people of your event.",
+    3: "A phrase or quote that represents you.",
+    4: "Times and places for each moment of the event.",
+    5: "What to wear to the event.",
+    6: "Gift registries and bank transfer details.",
+    7: "Places to stay, explore and eat.",
+    8: "Important notices for your guests.",
+    9: "A gallery with your photos.",
+  },
+};
+const HIDDEN_TEXT = {
+  es: { hidden: "Oculto", activate: "Activar" },
+  en: { hidden: "Hidden", activate: "Show" },
+};
 
 
 
@@ -336,7 +366,7 @@ export default function Invitation({ password, invitationID, ui, lang, available
   // Zona del modo edición: envuelve un módulo para que tocarlo lo elija en el
   // editor. Fuera del modo edición devuelve el módulo tal cual.
   // `module` (id de positions) solo para los módulos: con él aparece el botón
-  // de deshabilitar, y si está deshabilitado se dibuja opaco con "Activar …".
+  // de deshabilitar, y si está deshabilitado se ve un recuadro con "Activar …".
   // Elementos sueltos de la sección (stickers, íconos, textos, líneas): la
   // capa va encima del módulo. Fuera del modo edición solo se monta si hay algo.
   const layerFor = (section: string) => (
@@ -360,7 +390,13 @@ export default function Invitation({ password, invitationID, ui, lang, available
     />
   );
 
-  const zone = (section: string, node: React.ReactNode, key?: React.Key, module?: { path: string; name: string; disabled: boolean }) => {
+  const txt = HIDDEN_TEXT[lang === "en" ? "en" : "es"];
+  const MODULE_REF: Record<number, React.RefObject<HTMLDivElement | null>> = {
+    1: greetingRef, 2: peopleRef, 3: quoteRef, 4: itineraryRef, 5: dresscodeRef,
+    6: giftsRef, 7: destinationRef, 8: noticesRef, 9: galleryRef,
+  };
+
+  const zone = (section: string, node: React.ReactNode, key?: React.Key, module?: { path: string; name: string; disabled: boolean; desc?: string; ref?: React.RefObject<HTMLDivElement | null> }) => {
     // Fuera del modo edición también va envuelto: el espacio entre bloques es
     // su padding (data-module-zone), no un gap del contenedor.
     if (!editMode) {
@@ -416,10 +452,16 @@ export default function Invitation({ password, invitationID, ui, lang, available
           </div>
         )}
         {module?.disabled ? (
-          <>
-            {/* Deshabilitado: no desaparece mientras se edita, se ve opaco. En
-                la invitación publicada sigue sin mostrarse. */}
-            <div className={styles.zoneDimmed}>{node}</div>
+          // Oculto: no se dibuja el módulo (ensuciaba la pieza), solo un
+          // recuadro con qué es y "Activar …". Lleva la ref del módulo para
+          // que elegirlo en Capas siga haciendo scroll hasta aquí. En la
+          // invitación publicada sigue sin mostrarse.
+          <div ref={module.ref} className={styles.hiddenCard}>
+            <span className={styles.hiddenLabel}>
+              <EyeOff size={13} strokeWidth={2.2} />
+              {module.name} · {txt.hidden}
+            </span>
+            {module.desc && <p className={styles.hiddenDesc}>{module.desc}</p>}
             <button
               type="button"
               className={`${styles.zoneGlass} ${styles.zoneActivate}`}
@@ -427,9 +469,9 @@ export default function Invitation({ password, invitationID, ui, lang, available
               onClick={(e) => { e.stopPropagation(); onFieldChange?.(`${module.path}.active`, true); onSelectSection?.(section); }}
             >
               <Eye size={15} strokeWidth={2} />
-              Activar {module.name}
+              {txt.activate} {module.name}
             </button>
-          </>
+          </div>
         ) : node}
       </div>
     );
@@ -461,8 +503,8 @@ export default function Invitation({ password, invitationID, ui, lang, available
   const handlePosition = (id: number, invitation: NewInvitation, index: number) => {
     const block = blockAt(id, invitation, index);
     const content = invitation[MODULE_KEY[id]] as { active?: boolean } | undefined;
-    // En edición se ve aunque esté apagado (el bloque se dibuja opaco); el
-    // separador de un bloque apagado no.
+    // En edición un bloque apagado deja su recuadro de "Activar …"; su
+    // separador no se dibuja.
     const sep = separatorAfter(id, index, Boolean(content?.active));
     return sep ? [block, sep] : block;
   };
@@ -473,11 +515,11 @@ export default function Invitation({ password, invitationID, ui, lang, available
       const key = MODULE_KEY[id];
       const content = invitation[key] as { active?: boolean } | undefined;
       const disabled = !content?.active;
-      // Para dibujarlo opaco hay que dibujarlo: cada módulo se esconde solo
-      // si `active` es falso, así que aquí se le pasa encendido.
-      const shown = disabled ? ({ ...invitation, [key]: { ...content, active: true } } as NewInvitation) : invitation;
-      const name = MODULE_NAME[lang === "en" ? "en" : "es"][id];
-      return zone(section, renderModule(id, shown, index), `zone-${index}`, { path: String(key), name, disabled });
+      const l = lang === "en" ? "en" : "es";
+      // Oculto: la zona pinta su recuadro compacto, sin el módulo.
+      return zone(section, disabled ? null : renderModule(id, invitation, index), `zone-${index}`, {
+        path: String(key), name: MODULE_NAME[l][id], disabled, desc: MODULE_DESC[l][id], ref: MODULE_REF[id],
+      });
     }
     // Publicada: igual pasa por la zona para pintar sus elementos sueltos.
     if (section && invitation?.[MODULE_KEY[id]] && (invitation[MODULE_KEY[id]] as { active?: boolean }).active) {

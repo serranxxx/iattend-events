@@ -27,9 +27,14 @@ type ConfirmProps = {
   ui: InvitationUIBundle;
   invitationID?: string;
   refreshGuest: () => Promise<void>;
+  // Invitación en PDF → Edición avanzada (`data.estiloPdf.boton` + forma):
+  // el botón principal (Confirmar). Sin él, el de siempre.
+  // `fondo` puede ser un degradado; `bordeLinea` / `sombra` / `blur` = el
+  // estilo de botón elegido.
+  boton?: { fondo?: string; texto?: string; borde?: string; radio?: number; bordeLinea?: string; sombra?: string; blur?: string };
 };
 
-export default function Confirm({ invitationID, ui, invitation, guestInfo, refreshGuest }: ConfirmProps) {
+export default function Confirm({ invitationID, ui, invitation, guestInfo, refreshGuest, boton }: ConfirmProps) {
   const [messageApi, contextHolder] = message.useMessage();
 
   const generals = invitation?.generals;
@@ -455,10 +460,13 @@ export default function Confirm({ invitationID, ui, invitation, guestInfo, refre
             <Button
               onClick={onInsertGuests}
               style={{
-                color: primary,
-                backgroundColor: accent,
+                color: boton?.texto ?? primary,
+                background: boton?.fondo ?? accent,
+                ...(boton?.bordeLinea ? { border: boton.bordeLinea } : boton?.borde ? { border: `1px solid ${boton.borde}` } : {}),
+                ...(boton?.sombra ? { boxShadow: boton.sombra } : {}),
+                ...(boton?.blur ? { backdropFilter: boton.blur, WebkitBackdropFilter: boton.blur } : {}),
                 letterSpacing: "2px",
-                borderRadius: "16px",
+                borderRadius: boton?.radio != null ? `${boton.radio}px` : "16px",
                 minHeight: "52px",
                 width: "100%",
                 fontSize: "16px",
@@ -560,10 +568,13 @@ export default function Confirm({ invitationID, ui, invitation, guestInfo, refre
             <Button
               onClick={onConfirmAssitence}
               style={{
-                color: primary,
-                backgroundColor: accent,
+                color: boton?.texto ?? primary,
+                background: boton?.fondo ?? accent,
+                ...(boton?.bordeLinea ? { border: boton.bordeLinea } : boton?.borde ? { border: `1px solid ${boton.borde}` } : {}),
+                ...(boton?.sombra ? { boxShadow: boton.sombra } : {}),
+                ...(boton?.blur ? { backdropFilter: boton.blur, WebkitBackdropFilter: boton.blur } : {}),
                 letterSpacing: "2px",
-                borderRadius: "16px",
+                borderRadius: boton?.radio != null ? `${boton.radio}px` : "16px",
                 minHeight: "52px",
                 width: "100%",
                 fontSize: "16px",
