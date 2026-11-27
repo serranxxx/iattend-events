@@ -7,7 +7,7 @@ import { InvitationType, InvitationUIBundle, NewInvitation } from "@/types/new_i
 import { GuestSubabasePayload } from "@/types/guests";
 import { createClient } from "@/lib/supabase/client";
 import { darker, generateSimpleId } from "@/helpers/functions";
-import { tintaSobre, varsPintura, type EstiloResuelto, type Seccion } from "@/helpers/estiloPdf";
+import { legibleSobre, mezclar, tintaSobre, varsPintura, type EstiloResuelto, type Seccion } from "@/helpers/estiloPdf";
 import { PhotoWall } from "@/components/PhotoWall/PhotoWall";
 import CameraView from "../CameraView/CameraView";
 import LiaGuest from "../LiaGuest/LiaGuest";
@@ -493,6 +493,15 @@ export default function InvitationDock({
         "--burbuja-tuya-tinta": asignado("tuya") && hoja.tuya ? tintaSobre(hoja.tuya) : undefined,
       } : {}),
       ...(seccion === "editar" && hoja ? { "--tarjeta": hoja.tarjetas, "--acento-tinta": hoja.acentoTxt } : {}),
+      // Campos, filas de personas y el bloque de pases (Auto) van sobre colores
+      // claros o el de acentos: con colores propios en Editar, su texto se
+      // cambia si no se lee ahí. Con los de siempre no se define nada (queda
+      // --accent / --ink, como siempre).
+      ...(seccion === "editar" && hoja && (hoja.texto?.toLowerCase() !== accent.toLowerCase() || hoja.fondo?.toLowerCase() !== primary.toLowerCase() || hoja.acento?.toLowerCase() !== actions.toLowerCase() || hoja.tarjetas) ? {
+        "--campo-tinta": legibleSobre(hoja.texto, mezclar("#FFFFFF", hoja.fondo ?? primary, 0.7)),
+        "--tarjeta-tinta": legibleSobre(hoja.texto, hoja.tarjetas ?? mezclar("#FFFFFF", hoja.fondo ?? primary, 0.6)),
+        "--acento-tinta": hoja.acentoTxt ?? legibleSobre(hoja.texto, hoja.acento ?? actions),
+      } : {}),
     })
     : {};
 

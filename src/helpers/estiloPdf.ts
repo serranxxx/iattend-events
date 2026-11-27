@@ -64,6 +64,25 @@ const luz = (hex: string) => {
 };
 // Texto sobre un color (handoff): claro sobre oscuro y al revés.
 export const tintaSobre = (fondo: string) => (HEX.test(fondo) && luz(fondo) > 0.4 ? "#2A2919" : "#F7F3E1");
+// `a` encima de `b` con opacidad `t` (los blancos translúcidos de inputs y tarjetas).
+export const mezclar = (a: string, b: string, t: number) => {
+  if (!HEX.test(a) || !HEX.test(b)) return b;
+  const na = parseInt(a.slice(1, 7), 16);
+  const nb = parseInt(b.slice(1, 7), 16);
+  const c = (s: number) => Math.round(((na >> s) & 255) * t + ((nb >> s) & 255) * (1 - t));
+  return `#${((c(16) << 16) | (c(8) << 8) | c(0)).toString(16).padStart(6, "0")}`;
+};
+// El texto tal cual si se lee sobre ese fondo (contraste ≥ 4.5); si no, la
+// tinta clara u oscura que más contraste (un naranja medio lleva la oscura).
+const contraste = (x: string, y: string) => {
+  const [a, b] = [luz(x), luz(y)].sort((m, n) => n - m);
+  return (a + 0.05) / (b + 0.05);
+};
+export const legibleSobre = (texto: string | undefined, fondo: string) => {
+  if (!HEX.test(fondo)) return texto ?? "#2A2919";
+  if (texto && HEX.test(texto) && contraste(texto, fondo) >= 4.5) return texto;
+  return contraste("#2A2919", fondo) >= contraste("#F7F3E1", fondo) ? "#2A2919" : "#F7F3E1";
+};
 const rgba = (hex: string, a: number) => {
   const n = parseInt(hex.slice(1, 7), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
