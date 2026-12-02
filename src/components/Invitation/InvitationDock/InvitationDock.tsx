@@ -510,6 +510,12 @@ export default function InvitationDock({
     "--accent": tonos.accent,
     "--actions": tonos.actions,
     "--ink": darker(tonos.accent, 0.63) ?? tonos.accent,
+    // Preguntas rápidas de Lia: van en blanco translúcido sobre el fondo; con
+    // textos claros (paleta oscura) el --accent no se leía ahí.
+    "--chip-tinta": legibleSobre(tonos.accent, mezclar("#FFFFFF", tonos.primary, 0.7)),
+    // Burbuja de Lia (Auto = el texto al 7 % sobre el fondo): la tinta de
+    // siempre (--ink) si se lee ahí; si no, la clara u oscura que se lea.
+    "--burbuja-tinta": legibleSobre(darker(tonos.accent, 0.63) ?? tonos.accent, mezclar(tonos.accent, tonos.primary, 0.07)),
     // (con Edición avanzada, --ink = el texto de la sección: va en varsEstilo)
     "--serif": `'${serif}', serif`,
     ...varsEstilo,

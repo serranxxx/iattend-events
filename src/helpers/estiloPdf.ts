@@ -200,11 +200,16 @@ export const resolverEstilo = (data: unknown): EstiloResuelto | null => {
     // Auto: el de siempre (texto de la sección de fondo, fondo de texto); con
     // estilo elegido, pintado con él (handoff: editar.texto / editar.fondo).
     guardar: auto ? null : pintarBoton(estiloBoton, c.editar.texto as string, c.editar.fondo as string, sombras.editar),
-    cerrar: auto ? null : {
-      pases: pintarBoton(estiloBoton, c.pases.pase as string, c.pases.texto as string, "none"),
-      lia: pintarBoton(estiloBoton, c.lia.burbuja ?? (c.lia.texto as string), c.lia.texto as string, "none"),
-      editar: pintarBoton(estiloBoton, c.editar.tarjetas ?? (c.editar.texto as string), c.editar.texto as string, "none"),
-    },
+    // El ícono, del texto de la sección si se lee sobre el fondo del botón: sin
+    // burbuja / tarjetas elegidas el fondo ES el texto y la ✕ no se veía.
+    cerrar: auto ? null : (() => {
+      const boton = (fondo: string, texto: string) => pintarBoton(estiloBoton, fondo, legibleSobre(texto, fondo), "none");
+      return {
+        pases: boton(c.pases.pase as string, c.pases.texto as string),
+        lia: boton(c.lia.burbuja ?? (c.lia.texto as string), c.lia.texto as string),
+        editar: boton(c.editar.tarjetas ?? (c.editar.texto as string), c.editar.texto as string),
+      };
+    })(),
   };
 };
 
