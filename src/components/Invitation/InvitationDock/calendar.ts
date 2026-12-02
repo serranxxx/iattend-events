@@ -1,6 +1,7 @@
 import { Address, NewInvitation } from "@/types/new_invitation";
 import { CalendarEvent } from "@/components/AddToCalendar/AddToCalendar";
 import { getTimezoneForState } from "@/helpers/functions";
+import { esPdf } from "@/helpers/pdfInvitacion";
 
 export type ItineraryMoment = {
   name: string;
@@ -81,12 +82,30 @@ export function shortDateLabel(ymd: string, lang?: string | null): string {
  * el siguiente y el último dura 2 h. Si un momento cruza la medianoche
  * (p. ej. 23:00 → 01:00) el fin cae al día siguiente.
  */
+// Una invitación en PDF no usa el itinerario del diseño de I attend: sus
+// momentos son los del panel Pase digital (vite → wallet.momentos, con
+// nombre, hora, dirección en un solo texto y link de Maps). Se pasan a la
+// forma de un momento del itinerario.
+function momentosDe(invitation: NewInvitation) {
+  if (esPdf(invitation)) {
+    return (invitation.wallet?.momentos ?? []).map((m) => ({
+      name: String(m?.nombre ?? "").trim(),
+      time: m?.hora ?? "",
+      subtext: String(m?.direccion ?? "").trim(),
+      lugar: String(m?.direccion ?? "").trim() || String(m?.url ?? "").trim(),
+      address: null as Address | null,
+    }));
+  }
+  if (!invitation.itinerary?.active) return [];
+  return (invitation.itinerary.object ?? []).map((item) => ({ ...item, lugar: "" }));
+}
+
 export function itineraryMoments(invitation: NewInvitation): ItineraryMoment[] {
   const date = eventDateYMD(invitation);
-  if (!date || !invitation.itinerary?.active) return [];
+  if (!date) return [];
 
   const title = eventTitle(invitation);
-  const items = (invitation.itinerary.object ?? [])
+  const items = momentosDe(invitation)
     .map((item) => ({ item, time: parseTime(item.time) }))
     .filter((entry): entry is { item: typeof entry.item; time: string } => Boolean(entry.time));
 
@@ -101,7 +120,7 @@ export function itineraryMoments(invitation: NewInvitation): ItineraryMoment[] {
     const endTime = next ? next.time : fromMinutes(toMinutes(time) + 120);
     const endsNextDay = toMinutes(endTime) < toMinutes(time);
     const startDate = addDays(date, dayOffset);
-    const location = formatAddress(item.address);
+    const location = formatAddress(item.address) || item.lugar;
 
     return {
       name: item.name,
