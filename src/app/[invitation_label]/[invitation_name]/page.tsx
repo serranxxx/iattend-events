@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Invitation from "@/components/Invitation/Invitation/Invitation";
 import InvitacionPdf from "@/components/InvitacionPdf/InvitacionPdf";
-import { esPdf, fuenteDePortada } from "@/helpers/pdfInvitacion";
+import { esPdf, imagenDelLink } from "@/helpers/pdfInvitacion";
 import { InvitationType, NewInvitation } from "@/types/new_invitation";
 import { createClient } from "@/lib/supabase/server";
 import { getPublicServerClient } from "@/lib/supabase/public-server";
@@ -62,9 +62,9 @@ export async function generateMetadata({ params }: { params: Promise<RouteParams
 
   const inv = data.data as NewInvitation;
 
-  // Invitación en PDF: la imagen del link es su primera página (url_image es
-  // la del diseño de I attend).
-  const rawImage = esPdf(inv) ? fuenteDePortada(inv) : data.url_image ?? inv?.cover?.image?.prod
+  // Imagen del link: la elegida en el editor (linkImage), la 1ª página de un
+  // PDF, url_image o la portada (helpers/pdfInvitacion.ts).
+  const rawImage = imagenDelLink(inv, data.url_image)
   const url_image = typeof rawImage === "string" ? rawImage : undefined;
 
   const title = inv?.cover?.title?.text?.value ?? "Invitación";

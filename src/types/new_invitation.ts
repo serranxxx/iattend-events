@@ -466,9 +466,20 @@ export interface NewInvitation {
   people: PeopleSection;
   quote: QuoteSection;
   itinerary: ItinerarySection;
+  // Imagen del link (editor de vite → Imagen del link): manda en la vista
+  // previa al compartir y en los envíos de WhatsApp (imagenDelLink).
+  linkImage?: string | null;
   // Pase digital (editor de vite → Pase digital): Apple Wallet opcional y foto
   // / título propios del pase. Lo usan el pase (Ticket) y el backend.
-  wallet?: { enabled?: boolean | null; title?: string | null; image?: string | null } | null;
+  // `momentos`: solo en una invitación en PDF (no usa el itinerario del
+  // diseño): nombre, hora ("4:00 pm", de pared), dirección, link de Maps y
+  // cuál es el principal (vite reglasMomentosPase.js).
+  wallet?: {
+    enabled?: boolean | null;
+    title?: string | null;
+    image?: string | null;
+    momentos?: { id?: string; nombre?: string; hora?: string; direccion?: string; url?: string; principal?: boolean }[] | null;
+  } | null;
   dresscode: DresscodeSection;
   gifts: GiftsSection;
   destinations: DestinationsSection;

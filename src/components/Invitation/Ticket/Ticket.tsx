@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { supportsAppleWallet, useWalletPass } from "./useWalletPass";
 import { WalletHelpSheet } from "./WalletHelpSheet";
-import { fuenteDePortada } from "@/helpers/pdfInvitacion";
+import { esPdf, fuenteDePortada } from "@/helpers/pdfInvitacion";
 
 type TicketColors = {
   primary: string;
@@ -50,6 +50,11 @@ export function Ticket({ guest, invitation, ui, colors, onClose, id, variant = "
   // Foto y título del pase (editor de vite → Pase digital) o los de la portada.
   const coverImageSrc = toCoverImageUrl(invitation.wallet?.image) || toCoverImageUrl(fuenteDePortada(invitation) as Parameters<typeof toCoverImageUrl>[0]);
   const tituloPase = String(invitation.wallet?.title ?? "").trim() || invitation.cover.title.text.value;
+  // Hora del pase: en una invitación en PDF, la del primer momento del panel
+  // Pase digital (wallet.momentos); si no, la del itinerario del diseño.
+  const horaPase = esPdf(invitation)
+    ? (invitation.wallet?.momentos ?? []).find((m) => m?.hora)?.hora ?? ""
+    : invitation.itinerary.object[0]?.time ?? "";
   // Apple Wallet es opcional (el organizador lo apaga en Pase digital).
   const conWallet = invitation.wallet?.enabled !== false;
   const supabase = createClient();
@@ -143,7 +148,7 @@ export function Ticket({ guest, invitation, ui, colors, onClose, id, variant = "
             <div className={styles.ticket_col} style={{ flexDirection: 'row', gap: '8px' }}>
               <span style={{ fontWeight: 600, fontSize: "13px" }}>{formatShortDate(invitation.cover.date.value)}</span>
               <span>/</span>
-              <span style={{ fontSize: "13px", opacity: 0.7 }}>{invitation.itinerary.object[0]?.time ?? ""}</span>
+              <span style={{ fontSize: "13px", opacity: 0.7 }}>{horaPase}</span>
             </div>
             <div className={styles.ticket_col} style={{ gap: "2px", marginTop: "4px", maxWidth: "100%" }}>
               <span style={{ opacity: 0.4, fontSize: "12px", lineHeight: 1 }}>{ui.confirm.digital_name}</span>

@@ -46,3 +46,14 @@ export const fuenteDePortada = (inv: unknown): unknown => {
   }
   return (inv as NewInvitation | null)?.cover?.image?.prod;
 };
+
+// Imagen del link (vista previa al compartir): la elegida en el editor
+// (`linkImage`, vite riel → Imagen del link); en PDF, su primera página (un
+// `url_image` viejo del diseño no cuenta); si no, `url_image` o la portada.
+// Gemela de `imagenDelLink` en iattend-vite helpers/invitation/portadaInvitacion.js.
+export const imagenDelLink = (inv: unknown, urlImage?: string | null): unknown => {
+  const propia = (inv as { linkImage?: unknown } | null)?.linkImage;
+  if (typeof propia === "string" && propia.trim()) return propia.trim();
+  if (esPdf(inv)) return fuenteDePortada(inv);
+  return urlImage ?? (inv as NewInvitation | null)?.cover?.image?.prod;
+};
