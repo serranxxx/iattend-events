@@ -31,15 +31,6 @@ export type { CalendarEvent };
 const esIOS = () => typeof navigator !== "undefined"
   && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 
-// ¿Navegador interno de una app o un navegador que no es Safari? Safari de
-// verdad trae "Safari/" y ninguna marca de app; los WebView de las apps no
-// traen "Safari/" o traen su marca (FBAN, Instagram, WhatsApp, GSA…).
-const enNavegadorDeApp = () => {
-  const ua = navigator.userAgent;
-  return !/Safari\//.test(ua)
-    || /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|LinkedInApp|Snapchat|TikTok|musical_ly|Twitter|Pinterest/i.test(ua);
-};
-
 // Uno o varios eventos en un solo .ics. En iPhone va por /api/calendario (ver
 // helpers/ics.ts); en lo demás, descarga directa.
 export function downloadICS(events: CalendarEvent | CalendarEvent[], fileName?: string) {
@@ -51,22 +42,31 @@ export function downloadICS(events: CalendarEvent | CalendarEvent[], fileName?: 
     const d = btoa(unescape(encodeURIComponent(JSON.stringify(list))))
       .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     const ruta = `/api/calendario?n=${encodeURIComponent(nombre)}&d=${d}`;
-    // El navegador interno de una app (WhatsApp, Instagram, Facebook, Gmail,
-    // Chrome…) no le pasa el .ics a Calendario: lo enseña como texto. Ahí se
-    // abre en Safari con x-safari-https://, que sí ofrece "Agregar todo".
-    if (enNavegadorDeApp()) {
-      window.location.href = `x-safari-https://${window.location.host}${ruta}`;
-      // Si la app bloquea el salto, la página sigue a la vista: se le explica.
-      setTimeout(() => {
-        if (document.visibilityState === "visible") {
-          window.alert(/^en/i.test(navigator.language)
-            ? "To add it to your calendar, open this invitation in Safari (⋯ → Open in Safari)."
-            : "Para agregarlo a tu calendario, abre esta invitación en Safari (⋯ → Abrir en Safari).");
-        }
-      }, 1500);
-      return;
-    }
-    window.location.href = ruta;
+    // Igual que "Agregar a Apple Wallet" (useWalletPass): siempre se salta a
+    // Safari con x-safari-https://. El navegador interno de WhatsApp (y de
+    // otras apps) se presenta igual que Safari, así que no se puede detectar,
+    // y ahí el .ics se veía como texto. Si la página ya estaba en Safari, el
+    // esquema lo maneja Safari mismo y ofrece "Agregar todo". Si a los 1.8 s
+    // la página sigue al frente, el salto no ocurrió (la app lo bloquea): se
+    // explica cómo abrirla en Safari. No se vuelve a abrir el .ics: en Safari
+    // la hoja de Calendario no siempre cuenta como "salir" y saldría dos veces.
+    let salio = false;
+    const marcar = () => { salio = true; };
+    const alOcultar = () => { if (document.hidden) salio = true; };
+    window.addEventListener("pagehide", marcar);
+    window.addEventListener("blur", marcar);
+    document.addEventListener("visibilitychange", alOcultar);
+    window.location.href = `x-safari-https://${window.location.host}${ruta}`;
+    setTimeout(() => {
+      window.removeEventListener("pagehide", marcar);
+      window.removeEventListener("blur", marcar);
+      document.removeEventListener("visibilitychange", alOcultar);
+      if (!salio && document.visibilityState === "visible") {
+        window.alert(/^en/i.test(navigator.language)
+          ? "To add it to your calendar, open this invitation in Safari (⋯ → Open in Safari)."
+          : "Para agregarlo a tu calendario, abre esta invitación en Safari (⋯ → Abrir en Safari).");
+      }
+    }, 1800);
     return;
   }
 
