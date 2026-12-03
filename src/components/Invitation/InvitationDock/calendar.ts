@@ -3,6 +3,10 @@ import { CalendarEvent } from "@/components/AddToCalendar/AddToCalendar";
 import { getTimezoneForState } from "@/helpers/functions";
 import { esPdf } from "@/helpers/pdfInvitacion";
 
+// Zonas que se pueden elegir para una invitación en PDF (misma lista en vite
+// reglasMomentosPase.js y en el backend datosPase.js).
+const ZONAS_PDF = ["America/Mexico_City", "America/Mazatlan", "America/Hermosillo", "America/Tijuana", "America/Cancun"];
+
 export type ItineraryMoment = {
   name: string;
   place: string;
@@ -91,7 +95,8 @@ function momentosDe(invitation: NewInvitation) {
     return (invitation.wallet?.momentos ?? []).map((m) => ({
       name: String(m?.nombre ?? "").trim(),
       time: m?.hora ?? "",
-      subtext: String(m?.direccion ?? "").trim(),
+      // Nombre del lugar (vite → Información del evento) o, sin él, la dirección.
+      subtext: String(m?.lugar ?? "").trim() || String(m?.direccion ?? "").trim(),
       lugar: String(m?.direccion ?? "").trim() || String(m?.url ?? "").trim(),
       address: null as Address | null,
     }));
@@ -110,6 +115,7 @@ export function itineraryMoments(invitation: NewInvitation): ItineraryMoment[] {
     .filter((entry): entry is { item: typeof entry.item; time: string } => Boolean(entry.time));
 
   const fallbackState = items.find(({ item }) => item.address?.state)?.item.address?.state;
+  const zonaPdf = esPdf(invitation) && ZONAS_PDF.includes(invitation.wallet?.zona ?? "") ? invitation.wallet!.zona! : null;
   let dayOffset = 0;
 
   return items.map(({ item, time }, index) => {
@@ -136,7 +142,9 @@ export function itineraryMoments(invitation: NewInvitation): ItineraryMoment[] {
         endTime,
         endDate: endsNextDay ? addDays(startDate, 1) : startDate,
         location: location || undefined,
-        timeZone: getTimezoneForState(item.address?.state ?? fallbackState),
+        // PDF: la zona que eligió el organizador (vite → Pase digital → Zona
+        // horaria, wallet.zona); sus momentos no tienen estado.
+        timeZone: zonaPdf || getTimezoneForState(item.address?.state ?? fallbackState),
       },
     };
   });

@@ -478,7 +478,9 @@ export interface NewInvitation {
     enabled?: boolean | null;
     title?: string | null;
     image?: string | null;
-    momentos?: { id?: string; nombre?: string; hora?: string; direccion?: string; url?: string; principal?: boolean }[] | null;
+    momentos?: { id?: string; nombre?: string; hora?: string; lugar?: string; direccion?: string; url?: string; principal?: boolean }[] | null;
+    // Zona horaria del evento de una invitación en PDF (IANA; vite → Pase digital).
+    zona?: string | null;
   } | null;
   dresscode: DresscodeSection;
   gifts: GiftsSection;
