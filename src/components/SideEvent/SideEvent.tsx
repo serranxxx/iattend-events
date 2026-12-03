@@ -39,6 +39,7 @@ import { ElegirCalendario, entradasDeCalendario } from "./Layout/CalendarioPop";
 import { AddToCalendar } from "@/components/AddToCalendar/AddToCalendar";
 import NotificacionFormulario from "./Layout/NotificacionFormulario";
 import TicketPop from "./Layout/TicketPop";
+import ConfirmarPase from "./Layout/ConfirmarPase";
 import { qrPaseSide } from "@/helpers/paseSide";
 import TarjetaLugar, { direccionCompleta } from "./Layout/TarjetaLugar";
 import layout from "./Layout/layout.module.css";
@@ -354,30 +355,6 @@ export default function SideEvents({ info, password, preview, registroToken }: i
     minHeight: "48px",
     fontFamily: "Poppins",
     width: "100%",
-  };
-
-  const rejectButtonStyle: React.CSSProperties = {
-    color: "var(--bloque-tinta, #FFFFFF)",
-    backgroundColor: "var(--bloque-suave, #FFFFFF25)",
-    border: "1px solid var(--bloque-linea, #FFFFFF55)",
-    borderRadius: "10px",
-    fontSize: "12px",
-    height: "44px",
-    paddingInline: "12px",
-    whiteSpace: "nowrap",
-    fontFamily: 'Poppins',
-  };
-
-  const undoButtonStyle: React.CSSProperties = {
-    color: "var(--bloque-tinta, #FFFFFF)",
-    backgroundColor: "transparent",
-    border: "1px solid var(--bloque-linea, #FFFFFF40)",
-    borderRadius: "10px",
-    fontSize: "12px",
-    height: "44px",
-    paddingInline: "12px",
-    whiteSpace: "nowrap",
-    fontFamily: 'Poppins',
   };
 
   const renderTextWithStrong = (text: string) => {
@@ -1506,119 +1483,21 @@ export default function SideEvents({ info, password, preview, registroToken }: i
                   exit={{ opacity: 0, y: -12, scale: 0.98 }}
                   transition={{ duration: 0.25, ease: "easeInOut" }}
                   className={styles.mapa_container}
-                  style={{ padding: "18px", gap: "12px" }}
                 >
-                  <span
-                    style={{
-                      color: "var(--bloque-tinta, #FFFFFF)",
-                      textAlign: "center",
-                      fontFamily: "Poppins",
-                      fontSize: "12px",
-                      opacity: 0.7,
-                    }}
-                  >
-                    Confirma tu asistencia
-                  </span>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%" }}>
-                    <Input
-                      value={draftMainName}
-                      disabled={draftMainRejected}
-                      onChange={(e) => setDraftMainName(e.target.value)}
-                      placeholder="Tu nombre"
-                      className={styles.locked_input}
-                      style={{
-                        backgroundColor: "var(--bloque-suave, #FFFFFF20)",
-                        borderWidth: "1px",
-                        color: "var(--bloque-tinta, #FFF)",
-                        fontSize: "16px",
-                        fontWeight: 700,
-                        textAlign: "center",
-                        borderRadius: "12px",
-                        minHeight: "44px",
-                        fontFamily: 'Poppins',
-                        flex: 1,
-                        opacity: draftMainRejected ? 0.5 : 1,
-                      }}
-                    />
-                    {draftMainRejected ? (
-                      <Button onClick={() => setDraftMainRejected(false)} style={undoButtonStyle}>
-                        Deshacer
-                      </Button>
-                    ) : (
-                      <Button icon={<LuCircleX size={16} />} onClick={() => setDraftMainRejected(true)} style={rejectButtonStyle}>
-                        No asistirá
-                      </Button>
-                    )}
-                  </div>
-                  {draftCompanions.map((c, index) => {
-                    const isRejected = c.state === "rechazado";
-
-                    return (
-                      <div key={c.id ?? index} style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%" }}>
-                        <Input
-                          value={c.name ?? ""}
-                          disabled={isRejected}
-                          onChange={(e) =>
-                            setDraftCompanions((prev) => prev.map((dc, i) => (i === index ? { ...dc, name: e.target.value } : dc)))
-                          }
-                          placeholder={`Acompañante de ${draftMainName || guestInfo?.name}`}
-                          className={styles.locked_input}
-                          style={{
-                            backgroundColor: "var(--bloque-suave, #FFFFFF20)",
-                            borderWidth: "1px",
-                            color: "var(--bloque-tinta, #FFF)",
-                            // 16 px: con menos, iOS hace zoom al enfocar el campo.
-                            fontSize: "16px",
-                            borderRadius: "12px",
-                            minHeight: "44px",
-                            fontFamily: 'Poppins',
-                            flex: 1,
-                            opacity: isRejected ? 0.5 : 1,
-                          }}
-                        />
-                        {isRejected ? (
-                          <Button
-                            onClick={() =>
-                              setDraftCompanions((prev) => prev.map((dc, i) => (i === index ? { ...dc, state: "esperando" } : dc)))
-                            }
-                            style={undoButtonStyle}
-                          >
-                            Deshacer
-                          </Button>
-                        ) : (
-                          <Button
-                            icon={<LuCircleX size={16} />}
-                            onClick={() =>
-                              setDraftCompanions((prev) => prev.map((dc, i) => (i === index ? { ...dc, state: "rechazado" } : dc)))
-                            }
-                            style={rejectButtonStyle}
-                          >
-                            No asistirá
-                          </Button>
-                        )}
-                      </div>
-                    );
-                  })}
-                  {draftCompanions.some((c) => !c.name || c.name.trim() === "") && (
-                    <span
-                      style={{
-                        color: "var(--bloque-tinta, #FFFFFF)",
-                        textAlign: "center",
-                        fontFamily: "Poppins",
-                        fontSize: "12px",
-                        fontStyle: "italic",
-                        opacity: 0.7,
-                      }}
-                    >
-                      A los acompañantes sin nombre se les asignará &quot;Acompañante de {draftMainName || guestInfo?.name}&quot;
-                    </span>
-                  )}
-                  <Button className={styles.locked_btn} style={{ ...btnStyle, width: "100%" }} onClick={confirmWithCompanions}>
-                    Confirmar
-                  </Button>
-                  <Button type="text" onClick={cancelConfirmStep} style={{ color: "var(--bloque-tinta, #FFFFFF)", opacity: 0.7 }}>
-                    Cancelar
-                  </Button>
+                  {/* Mismo acomodo que "¿Quién asiste?" de la invitación, sobre el vidrio. */}
+                  <ConfirmarPase
+                    editando={guestInfo?.state === "confirmado"}
+                    nombre={draftMainName}
+                    titularNoVa={draftMainRejected}
+                    acompanantes={draftCompanions}
+                    colorTema={darker(info?.body.color ?? "#1F1B2E", 0.7) ?? undefined}
+                    onNombre={setDraftMainName}
+                    onTitularNoVa={setDraftMainRejected}
+                    onAcompanantes={setDraftCompanions}
+                    onConfirmar={confirmWithCompanions}
+                    onNingunoVa={() => { setConfirmStep(false); declinarPase(); }}
+                    onCerrar={cancelConfirmStep}
+                  />
                 </motion.div>
               ) : registro ? (
                 <motion.div

@@ -1,0 +1,328 @@
+/* Paso "¿Quién asiste?" de un side event / Pop (ConfirmarPase.tsx): el
+   acomodo del dock de la invitación (invitation-dock.module.css, DockFormClosed)
+   sobre el vidrio de .mapa_container. Todo en la tinta del estilo de bloques
+   (--bloque-tinta, blanca en vidrio) y con capas translúcidas: nada sólido
+   salvo el botón de confirmar. --cp-tema = color del tema del evento. */
+
+.raiz {
+  --cp-tinta: var(--bloque-tinta, #ffffff);
+  position: relative;
+  z-index: 2; /* encima del reflejo (::before) del vidrio */
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  padding: 22px 20px 12px;
+  color: var(--cp-tinta);
+  font-family: "Poppins", sans-serif;
+  text-align: left;
+}
+
+.cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.cerrar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: none;
+  background: color-mix(in srgb, var(--cp-tinta) 16%, transparent);
+  color: var(--cp-tinta);
+  cursor: pointer;
+}
+
+.titulo {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+/* Bloque de pases: el "acento" del dock, aquí un vidrio un poco más claro. */
+.pases {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--cp-tinta) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cp-tinta) 22%, transparent);
+}
+
+.pasesCuenta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 52px;
+}
+
+.pasesNumero {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pasesPalabra {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.pasesDivisor {
+  width: 1px;
+  align-self: stretch;
+  background: color-mix(in srgb, var(--cp-tinta) 28%, transparent);
+}
+
+.pasesInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.pasesTexto {
+  font-size: 15px;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.boletos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.boleto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 24px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--cp-tinta) 14%, transparent);
+  color: color-mix(in srgb, var(--cp-tinta) 45%, transparent);
+  transition: all 0.2s ease;
+}
+
+.boletoOn {
+  background: var(--cp-tinta);
+  color: var(--cp-tema, #1f1b2e);
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.listaCabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px 4px;
+}
+
+.etiqueta {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.cuenta {
+  font-size: 13px;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 6px 10px 12px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--cp-tinta) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cp-tinta) 18%, transparent);
+  transition: background 0.2s ease;
+}
+
+.filaFuera {
+  background: color-mix(in srgb, var(--cp-tinta) 6%, transparent);
+}
+
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--cp-tinta) 14%, transparent);
+  color: color-mix(in srgb, var(--cp-tinta) 60%, transparent);
+  transition: all 0.2s ease;
+}
+
+.avatarOn {
+  background: var(--cp-tinta);
+  color: var(--cp-tema, #1f1b2e);
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+/* El nombre se lee como texto y se puede escribir encima. */
+.nombre {
+  width: 100%;
+  height: 28px;
+  padding: 0 6px;
+  margin-left: -6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cp-tinta);
+  font-family: inherit;
+  /* 16 px: con menos, iOS hace zoom al enfocar el campo. */
+  font-size: 16px;
+  font-weight: 600;
+  outline: none;
+  text-overflow: ellipsis;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.nombre::placeholder {
+  color: color-mix(in srgb, var(--cp-tinta) 55%, transparent);
+  font-weight: 500;
+}
+
+.nombre:hover:not(:disabled),
+.nombre:focus {
+  background: color-mix(in srgb, var(--cp-tinta) 10%, transparent);
+  border-color: color-mix(in srgb, var(--cp-tinta) 30%, transparent);
+}
+
+.nombre:disabled {
+  -webkit-text-fill-color: currentColor;
+}
+
+.tachado {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.estado {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.switchBtn {
+  display: flex;
+  padding: 6px 0 6px 6px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.track {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--cp-tinta) 24%, transparent);
+  transition: background 0.2s ease;
+}
+
+.trackOn {
+  background: var(--cp-tinta);
+}
+
+.knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: left 0.2s cubic-bezier(0.32, 0.72, 0, 1), background 0.2s ease;
+}
+
+.trackOn .knob {
+  left: 23px;
+  background: var(--cp-tema, #1f1b2e);
+}
+
+.nota {
+  margin-top: -6px;
+  font-size: 12px;
+  font-style: italic;
+  line-height: 1.4;
+  opacity: 0.75;
+  text-align: center;
+}
+
+/* Mismo botón que los de confirmar de la página (blanco en vidrio; el del
+   estilo de bloques con --boton-*). */
+.cta {
+  width: 100%;
+  min-height: 54px;
+  border-radius: var(--botones-radio, 999px);
+  border: var(--boton-borde, none);
+  background: var(--boton-fondo, #ffffff);
+  color: var(--boton-tinta, var(--cp-tema, #1f1b2e));
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.cta:active {
+  transform: scale(0.98);
+}
+
+.ninguno {
+  align-self: center;
+  height: 40px;
+  border: none;
+  background: transparent;
+  color: var(--cp-tinta);
+  font-family: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  opacity: 0.85;
+}
