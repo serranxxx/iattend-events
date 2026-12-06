@@ -5,7 +5,7 @@
 > refleja el código real, no una suposición.
 
 ## Qué es este repo
-App Next.js (`i-attend-next`) que sirve tres cosas distintas bajo el mismo dominio: el sitio de marketing (`/about/*`), el visor público de invitaciones/side-events/Pops que ve el invitado final (RSVP, pase digital, cámara y Photo Wall), y un endpoint de embed (`/host`) que el editor del organizador (`iattend-vite`) monta en un iframe para previsualizar cambios en vivo.
+App Next.js (`i-attend-next`) que sirve en `iattend.events` dos cosas: el visor público de invitaciones/side-events/Pops que ve el invitado final (RSVP, pase digital, cámara y Photo Wall), y un endpoint de embed (`/host`) que el editor del organizador (`iattend-vite`) monta en un iframe para previsualizar cambios en vivo.
 
 ## Stack técnico
 - **Framework:** Next.js 15 (App Router, `next dev --turbopack`)
@@ -28,7 +28,7 @@ src/
     side-event/[side_event_id]/                      ← eventos satélite de una invitación principal
     host/page.tsx                                    ← embed iframe para el editor (iattend-vite)
     login/page.tsx                                   ← login con Supabase Auth (email/password)
-    about/*                                          ← landing / marketing (SEO, FAQs, planes)
+    api/clima/route.ts                               ← proxy de weatherapi.com (la llave queda en el servidor)
     api/song-preview/route.ts                        ← único route handler de API interno
   components/
     Invitation/Invitation/Invitation.tsx              ← orquestador principal de la invitación
@@ -37,7 +37,7 @@ src/
     Invitation/Ticket/Ticket.tsx                      ← pase digital del invitado
     PhotoWall/PhotoWall.tsx                           ← masonry en tiempo real, con likes (a diferencia de otros
                                                           proyectos I attend, aquí SÍ tiene interacción, no es solo lectura)
-    SideEvent/, LandPage/                             ← componentes específicos de cada tipo de página
+    SideEvent/                                        ← componentes específicos de cada tipo de página
   context/            ← AppContext/AppProvider (useReducer) — sesión, tema, colores del organizador logueado
   lib/supabase/        ← los tres clientes de Supabase
   lib/translation/
@@ -61,8 +61,8 @@ src/
 ## Rutas / páginas principales
 | Ruta | Qué hace | Componente principal |
 |---|---|---|
-| `/` | Redirige a `/about` | — |
-| `/about/*` | Landing de marketing (features, FAQs, planes, legal) | `components/LandPage/*` |
+| `/` | Redirige a `https://www.iattend.mx` (la landing vive en iattend-next) | — |
+| `/about/*` | Redirección permanente a `https://www.iattend.mx/about/*` (`next.config.ts`) | — |
 | `/[invitation_label]/[invitation_name]` | Invitación pública de un evento (RSVP, itinerario, regalos, galería) | `components/Invitation/Invitation/Invitation.tsx` |
 | `/event/[id]/photowall` | Photo Wall fullscreen para proyectar o ver desde el celular | `components/PhotoWall/PhotoWall.tsx` |
 | `/side-event/[side_event_id]` | Evento satélite asociado a una invitación principal | `components/SideEvent/SideEvent.tsx` |
@@ -92,11 +92,13 @@ npm run lint
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`
-- `NEXT_PUBLIC_WEATHER_API_KEY`
+- `WEATHER_API_KEY` (solo servidor, la usa `/api/clima`; mientras no exista, cae a `NEXT_PUBLIC_WEATHER_API_KEY`)
 - `DEEPL_API_KEY`
 - `NEXT_PUBLIC_ANONYMOUS_ID`
 
 ## Cosas que hay que saber antes de tocar este repo (gotchas)
+- **Dominios de I attend**: `iattend.site` es la app del organizador (iattend-vite), `iattend.events` es este repo (donde el invitado ve la invitación) e `iattend.mx` es la landing (iattend-next). La landing `/about/*` de este repo se borró en dic 2026; no volver a crearla aquí.
+- **Llaves**: nada de llaves en el código. El clima va por `/api/clima` (`WEATHER_API_KEY` en el servidor); el mapa embebido (`simpleaddress` en `OpenCard.tsx`) usa `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, que por ir en un iframe es pública: se protege restringiéndola por dominio en Google Cloud.
 - **Textura de la invitación y bloques** (`TextureOverlay`, z 0 al final de la invitación): Galería, Regalos, Destinos y los estilos de catálogo de Saludo / Personas / Avisos suben el bloque entero (z 1). Cita, Itinerario y Dresscode suben solo sus elementos (`ELEMENTOS_SOBRE_TEXTURA` en `ModuleBackdrop.tsx`: la foto de la Cita; los momentos del itinerario; paleta, fotos y botones del dresscode) y dejan el fondo del bloque, título y descripción bajo la textura. Para eso su caja no lleva `isolation` (su `ModuleBackdrop` va con `z={0}` y el contenedor de info `position: relative`) y los `FadeLeft` de los textos van con `zIndex={0}`: un ancestro que cree contexto de apilamiento atrapa a los elementos debajo de la textura.
 - **Pop = el antiguo "Evento Flash"** (renombrado el 2026-11-01 en vite, events y backend). Lo guardado sigue diciendo flash y no se renombra: `planner_benefits.free_flash_events`, RPC `consumir_/devolver_evento_flash_gratis`, `planner_events.kind = 'flash'`, `ventas.plan = 'Flash'`, lookup key de Stripe `flash_event`, carpetas de Storage `flash-<id>` y los nombres de las migraciones. El "Pop" viejo de este repo (`/pop/:id`, `/pop-event/:id`, `components/Pop/`, tabla `pop_events`) se borró; la página de un Pop es `/side-event/:id`.
 - La cámara y el Photo Wall solo se habilitan el día del evento y el día siguiente, calculado en el cliente a partir de `invitation.cover.date.value` (`CameraView.tsx`) — si se toca esa ventana, revisar también el mensaje de "muy temprano / ya cerró"

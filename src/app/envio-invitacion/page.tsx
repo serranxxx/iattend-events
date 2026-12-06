@@ -18,11 +18,11 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "I attend" }],
   creator: "I attend",
-  metadataBase: new URL("https://iattend.site"),
+  metadataBase: new URL("https://www.iattend.events"),
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
-    url: "https://iattend.site/envio-invitacion",
+    url: "https://www.iattend.events/envio-invitacion",
     siteName: "I attend",
     images: [
       {

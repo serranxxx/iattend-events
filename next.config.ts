@@ -13,6 +13,18 @@ const nextConfig: NextConfig = {
         destination: "/:label/:name",
         permanent: false,
       },
+      // La landing se mudó a iattend-next (iattend.mx): los links viejos a
+      // iattend.events/about/* siguen funcionando.
+      {
+        source: "/",
+        destination: "https://www.iattend.mx",
+        permanent: false,
+      },
+      {
+        source: "/about/:path*",
+        destination: "https://www.iattend.mx/about/:path*",
+        permanent: true,
+      },
     ];
   },
   eslint: {

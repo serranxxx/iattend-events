@@ -1,5 +1,4 @@
 import React from "react";
-import Link from "next/link";
 import { File } from "lucide-react";
 import { Camera as FaInstagram, MessageCircle as FaWhatsapp } from 'lucide-react';
 import styles from "./footer-compact.module.css";
@@ -48,9 +47,9 @@ export const FooterCompact = ({ color }: { color?: string }) => {
         >
           <FaWhatsapp size={18} />
         </a>
-        <Link href="/about/legal" className={styles.action_button} aria-label="Legal" title="Legal">
+        <a href="https://www.iattend.mx/about/legal" target="_blank" rel="noreferrer" className={styles.action_button} aria-label="Legal" title="Legal">
           <File size={18} strokeWidth={2} />
-        </Link>
+        </a>
       </div>
     </footer>
   );

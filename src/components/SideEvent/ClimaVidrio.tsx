@@ -92,8 +92,7 @@ function useClimaEvento({ ciudad, fechaEvento, horasEvento = [], modo }: Props, 
   const [clima, setClima] = useState<Respuesta | null>(null);
 
   useEffect(() => {
-    const key = "fa4d2a7fce5841d5a51205220251009";
-    fetch(`https://api.weatherapi.com/v1/forecast.json?key=${key}&q=${encodeURIComponent(ciudad)}&days=10&aqi=no&alerts=no&lang=es`)
+    fetch(`/api/clima?q=${encodeURIComponent(ciudad)}&lang=es`)
       .then((r) => r.json())
       .then((d) => setClima(d))
       .catch(() => setClima(null));
