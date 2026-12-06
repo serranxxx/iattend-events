@@ -53,11 +53,10 @@ type CardProps = {
 
 export default function WeatherWidget({ invitation, item, isSide, color, radius, eventDate, siempre }: CardProps) {
   const [weather, setWeather] = useState<WeatherResponse | null>(null);
-  const key = "fa4d2a7fce5841d5a51205220251009";
 
   useEffect(() => {
     const getForecast = () => {
-      fetch(`https://api.weatherapi.com/v1/forecast.json?key=${key}&q=${item?.address?.city}=1&days=10&aqi=no&alerts=no`)
+      fetch(`/api/clima?q=${encodeURIComponent(item?.address?.city ?? "")}`)
         .then((res) => res.json())
         .then((data) => setWeather(data));
     };

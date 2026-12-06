@@ -15,12 +15,12 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "I attend" }],
   creator: "I attend",
-  metadataBase: new URL("https://iattend.site"),
+  metadataBase: new URL("https://www.iattend.events"),
   openGraph: {
     title: "I attend | Your event handled",
     description:
       "A modern guest management platform to plan events, manage RSVPs, and send paperless invitations effortlessly.",
-    url: "https://iattend.site",
+    url: "https://www.iattend.events",
     siteName: "I attend",
     images: [
       {
@@ -46,6 +46,8 @@ export const metadata: Metadata = {
   },
 };
 
+// La landing vive en iattend-next (iattend.mx); este dominio solo sirve
+// invitaciones, side events y Pops.
 export default function HomeRedirect() {
-  redirect('/about')
+  redirect('https://www.iattend.mx')
 }

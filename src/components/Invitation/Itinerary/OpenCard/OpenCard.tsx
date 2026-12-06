@@ -329,7 +329,9 @@ export default function OpenCard({ invitation, dev, item, editMode = false, inde
 export function simpleaddress(direccion: string | null, numero: string | null, colonia: string | null, codigoPostal: string | null, ciudad: string | null, estado: string | null, pais: string | null) {
   const direccionCompleta = `${direccion} ${numero}, ${colonia}, ${codigoPostal}, ${ciudad}, ${estado}, ${pais}`;
   const direccionCodificada = encodeURIComponent(direccionCompleta);
-  const key = "AIzaSyBZ8NLpvAl4DiTeE2gYekBqhmSZFx43R0M";
+  // Llave de Maps Embed desde env: va en el src de un iframe, así que es
+  // pública por fuerza; se protege restringiéndola por dominio en Google Cloud.
+  const key = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
   const urlMapaGenerado = `https://www.google.com/maps/embed/v1/place?key=${key}&q=${direccionCodificada}`;
   return urlMapaGenerado;
 }
