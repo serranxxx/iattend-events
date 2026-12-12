@@ -1265,9 +1265,8 @@
 
 /* ── Side event en PDF (body.formato === 'pdf', SideEvent.tsx `enPdf`) ──
    Las páginas van en el scroll de la página, a todo el ancho y pegadas (como
-   la invitación en PDF). Lo del side event sigue después: la primera pantalla
-   queda pegada abajo (sticky) mientras se baja por el PDF y, al terminar,
-   sigue con la tarjeta del invitado y Ubicación. */
+   la invitación en PDF). La confirmación es el dock flotante (DockPop); al
+   terminar el PDF siguen Notas, Ubicación y Asistentes. */
 .pdf_hojas {
   position: relative;
   width: 100%;
@@ -1293,10 +1292,8 @@
   opacity: 0.8;
 }
 
-/* Sin el margen negativo de la portada y sin recorte: con overflow hidden el
-   sticky de .primera_pdf no se pegaría a la pantalla. Las páginas van dentro
-   de esta columna (un sticky no sale de su caja), a todo el ancho pese a su
-   padding de 24 px. */
+/* Sin el margen negativo de la portada. Las páginas van dentro de esta
+   columna, a todo el ancho pese a su padding de 24 px. */
 .info_cont.info_pdf {
   margin-top: 0;
   overflow: visible;
@@ -1309,16 +1306,6 @@
   z-index: 1;
 }
 
-.info_cont>.primera_pantalla.primera_pdf {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  min-height: 0;
-  margin-bottom: 0;
-  padding-top: 0;
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
-  justify-content: flex-end;
-}
 
 /* Candado de un side event privado: fijo a la pantalla (con el PDF el
    contenido mide varias pantallas y el candado quedaba a la mitad). */

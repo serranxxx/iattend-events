@@ -4,24 +4,29 @@ import { useMemo, useState } from "react";
 import { CalendarPlus, Check, Ticket } from "lucide-react";
 import { DockCopy, NewInvitation } from "@/types/new_invitation";
 import { CalendarEvent, downloadICS, googleUrl } from "@/components/AddToCalendar/AddToCalendar";
-import { allDayEvent, eventDateYMD, eventTitle, itineraryMoments, shortDateLabel } from "./calendar";
+import { allDayEvent, eventDateYMD, eventTitle, ItineraryMoment, itineraryMoments, shortDateLabel } from "./calendar";
 import { fmt } from "./copy";
 import styles from "./invitation-dock.module.css";
 
 type CalendarKey = "apple" | "google" | "outlook";
 
+// Side event / Pop (DockPop): sus entradas de calendario en lugar de las de
+// la invitación (itinerario o el día completo).
+export type CalendarioDock = { momentos: ItineraryMoment[]; fecha: string; titulo: string };
+
 type DockSuccessProps = {
   t: DockCopy;
-  invitation: NewInvitation;
+  invitation?: NewInvitation | null;
+  calendario?: CalendarioDock | null;
   lang?: string | null;
   firstName: string;
   goingCount: number;
   onContinue: () => void;
 };
 
-export function DockSuccess({ t, invitation, lang, firstName, goingCount, onContinue }: DockSuccessProps) {
-  const moments = useMemo(() => itineraryMoments(invitation), [invitation]);
-  const fallback = useMemo(() => allDayEvent(invitation), [invitation]);
+export function DockSuccess({ t, invitation, calendario = null, lang, firstName, goingCount, onContinue }: DockSuccessProps) {
+  const moments = useMemo(() => calendario?.momentos ?? (invitation ? itineraryMoments(invitation) : []), [invitation, calendario]);
+  const fallback = useMemo(() => (calendario || !invitation ? null : allDayEvent(invitation)), [invitation, calendario]);
   const hasItinerary = moments.length > 0;
 
   const [off, setOff] = useState<Record<number, boolean>>({});
@@ -40,7 +45,8 @@ export function DockSuccess({ t, invitation, lang, firstName, goingCount, onCont
     setGoogleNext(0);
   };
 
-  const fileName = eventTitle(invitation) || "evento";
+  const titulo = calendario?.titulo ?? (invitation ? eventTitle(invitation) : "");
+  const fileName = titulo || "evento";
 
   const onCalendar = (key: CalendarKey) => {
     if (disabled) return;
@@ -92,7 +98,7 @@ export function DockSuccess({ t, invitation, lang, firstName, goingCount, onCont
         <div className={styles.calendar}>
           <div className={styles.section_row}>
             <span className={styles.section_label}>{t.saveCalendar}</span>
-            <span className={styles.section_meta}>{shortDateLabel(eventDateYMD(invitation), lang)}</span>
+            <span className={styles.section_meta}>{shortDateLabel(calendario?.fecha ?? (invitation ? eventDateYMD(invitation) : ""), lang)}</span>
           </div>
 
           {hasItinerary ? (
@@ -127,7 +133,7 @@ export function DockSuccess({ t, invitation, lang, firstName, goingCount, onCont
           ) : (
             <div className={styles.all_day_row}>
               <CalendarPlus size={18} />
-              <span>{[eventTitle(invitation), t.allDay].filter(Boolean).join(" · ")}</span>
+              <span>{[titulo, t.allDay].filter(Boolean).join(" · ")}</span>
             </div>
           )}
 
