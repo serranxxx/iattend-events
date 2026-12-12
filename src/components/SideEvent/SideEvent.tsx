@@ -1760,7 +1760,8 @@ export default function SideEvents({ info, password, preview, registroToken }: i
                 aviso y se abre en la hoja. */}
             {(() => {
               const body = info?.body;
-              if (!body) return null;
+              // En PDF solo va el PDF: ninguna tarjeta debajo.
+              if (!body || enPdf) return null;
               const fecha = getEventDateOnly(body.hour, { state: body.address?.state, timezone: body.timezone });
               const clima = body.address?.city ? {
                 modo: body.weatherMode,
@@ -1778,12 +1779,7 @@ export default function SideEvents({ info, password, preview, registroToken }: i
                 sponsors: esPop && hayPatrocinadores(body) && patrocinadoresDe(body).layout !== "portada",
               };
               const acomodoPatrocinadores = patrocinadoresDe(body).layout;
-              // En PDF el resto de la información ya está en el PDF: solo
-              // Notas y Ubicación (mapa / acceso y clima), que vienen del
-              // formulario breve del editor, y Asistentes. Lo que quedó del
-              // diseño (itinerario, patrocinadores) no sale.
-              const enPdfSi = new Set(["notes", "map", "weather", "attendees"]);
-              const grupos = agruparTarjetas(tarjetasDe(body, !info?.invitation_id).filter((c) => !c.hidden && hay[c.key] && (!enPdf || enPdfSi.has(c.key))).map((c) => c.key));
+              const grupos = agruparTarjetas(tarjetasDe(body, !info?.invitation_id).filter((c) => !c.hidden && hay[c.key]).map((c) => c.key));
               // Dibujos hechos encima de una tarjeta en el editor (`tarjeta`):
               // la tarjeta va en una envoltura del mismo tamaño y ellos encima,
               // en % de la tarjeta, así suben con ella. Sin dibujos, tal cual.
@@ -1907,7 +1903,7 @@ export default function SideEvents({ info, password, preview, registroToken }: i
               );
             })()}
 
-            <FooterCompact />
+            {!enPdf && <FooterCompact />}
           </div>
         }
         <div

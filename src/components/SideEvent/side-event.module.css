@@ -1265,8 +1265,8 @@
 
 /* ── Side event en PDF (body.formato === 'pdf', SideEvent.tsx `enPdf`) ──
    Las páginas van en el scroll de la página, a todo el ancho y pegadas (como
-   la invitación en PDF). La confirmación es el dock flotante (DockPop); al
-   terminar el PDF siguen Notas, Ubicación y Asistentes. */
+   la invitación en PDF). La confirmación es el dock flotante (DockPop); debajo
+   del PDF no va nada más. */
 .pdf_hojas {
   position: relative;
   width: 100%;
@@ -1298,6 +1298,7 @@
   margin-top: 0;
   overflow: visible;
   padding-top: 0;
+  padding-bottom: 0;
 }
 
 .info_cont.info_pdf>.pdf_hojas {
