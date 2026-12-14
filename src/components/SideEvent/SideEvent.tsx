@@ -35,7 +35,7 @@ import FilaChat from "./Chat/FilaChat";
 import { useChatPop } from "./Chat/useChatPop";
 import ConfetiExplosion from "./Layout/ConfetiExplosion";
 import HojaPop from "./Layout/HojaPop";
-import { ElegirCalendario, entradasDeCalendario } from "./Layout/CalendarioPop";
+import { ElegirCalendario, entradasDeCalendario, lugarDe } from "./Layout/CalendarioPop";
 import { AddToCalendar } from "@/components/AddToCalendar/AddToCalendar";
 import NotificacionFormulario from "./Layout/NotificacionFormulario";
 import TicketPop from "./Layout/TicketPop";
@@ -45,6 +45,9 @@ import TarjetaLugar, { direccionCompleta } from "./Layout/TarjetaLugar";
 import layout from "./Layout/layout.module.css";
 import { useAnchoPop } from "./Layout/useAnchoPop";
 import { ClipboardList, MessageCircle, Video } from "lucide-react";
+import { datosPdf, esPdf } from "@/helpers/pdfInvitacion";
+import DockPop, { type RespuestaDock } from "./DockPop/DockPop";
+import type { CalendarioDock } from "@/components/Invitation/InvitationDock/DockSuccess";
 import { ajusteDe, CAMBIO_CARRUSEL_MS, cubrir, desenfoqueDe, estiloAjuste, esVideo, mediaDePortada, variablesDesenfoque } from "@/helpers/fotosPortada";
 
 // Lienzo de los PNG de un Pop: la pieza del editor (iattend-vite, SideCanvas,
@@ -224,6 +227,13 @@ export default function SideEvents({ info, password, preview, registroToken }: i
   // (357 × 631) centrada, y debajo las tarjetas (una columna en tableta,
   // mosaico de dos en escritorio). En celular no cambia nada.
   const esPop = Boolean(info && !info.invitation_id);
+  // Side event en PDF (`body.formato === 'pdf'`, editor de vite → sider PDF):
+  // la pieza son las páginas del PDF (`body.pdf`, la misma ficha que la
+  // invitación en PDF) y la confirmación es el dock de la invitación
+  // (DockPop: CONFIRMAR → ¿Quién asiste? → gracias + calendario → Pase,
+  // Calendario, Editar). Sin portada, título ni elementos.
+  const enPdf = esPdf(info?.body);
+  const paginasPdf = enPdf ? datosPdf(info?.body).pages ?? [] : [];
   const ancho = useAnchoPop();
   const escena = esPop && ancho !== "tel";
   const mosaico = esPop && ancho === "escritorio";
@@ -1079,9 +1089,136 @@ export default function SideEvents({ info, password, preview, registroToken }: i
     </>
   );
 
+  // ── Side event en PDF: la confirmación es el dock de la invitación (DockPop) ──
+  const calendarioDock = useMemo<CalendarioDock | null>(() => {
+    if (!enPdf || !entradasCalendario.length) return null;
+    const lugar = info?.body ? lugarDe(info.body) : "";
+    return {
+      titulo: info?.name ?? "",
+      fecha: entradasCalendario[0].startDate,
+      momentos: entradasCalendario.map((e, i) => ({
+        name: e.tituloDia ?? info?.name ?? "Evento",
+        place: lugar,
+        time: e.startTime ?? "",
+        endTime: e.endTime ?? "",
+        endsNextDay: Boolean(e.endDate && e.endDate !== e.startDate),
+        isLast: i === entradasCalendario.length - 1 && !e.endTime,
+        event: e,
+      })),
+    };
+  }, [enPdf, entradasCalendario, info]);
+
+  // "¿Quién asiste?" del dock (invitado dado de alta): titular y acompañantes.
+  const guardarDock = async (resp: RespuestaDock): Promise<boolean> => {
+    if (!guestInfo) return false;
+    const [titular, ...resto] = resp;
+    const nombreTitular = titular?.nombre || guestInfo.name || "";
+    const r = await guardarRespuesta({
+      estado: titular?.va ? "confirmado" : "rechazado",
+      nombre: nombreTitular,
+      acompanantes: resto.map((p) => ({
+        id: p.id,
+        estado: p.va ? "confirmado" : "rechazado",
+        nombre: p.nombre || `Acompañante de ${nombreTitular}`,
+      })),
+    });
+    if (!r) return false;
+    setCompanions(r.acompanantes);
+    setGuestInfo(r.invitado);
+    recargarAsistentes();
+    return true;
+  };
+
+  // Registro público desde el dock (nombre y acompañantes), como enviarRegistro.
+  const registrarDock = async (nombre: string, acompanantes: string[]): Promise<boolean> => {
+    if (!info?.id) return false;
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_IATTEND_API_URL}/side-events/${claveApi}/confirmacion-publica`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nombre,
+          acompanantes,
+          estado: "confirmado",
+          ...(mostrarAsistentes ? (({ emoji, perfil }) => ({ emoji, perfil }))(avatarAlAzar()) : {}),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        if (data?.msg) messageApi.error(data.msg);
+        return false;
+      }
+      setGuestInfo(data.invitado);
+      setCompanions(data.acompanantes ?? []);
+      if (claveRegistro) window.localStorage.setItem(claveRegistro, data.invitado.password);
+      recargarAsistentes();
+      return true;
+    } catch (error) {
+      console.log(error);
+      return false;
+    }
+  };
+
+  const declinarDock = async (): Promise<boolean> => {
+    if (!guestInfo) return false;
+    const r = await guardarRespuesta({
+      estado: "rechazado",
+      acompanantes: guestInfo.has_companion ? companions.map((c) => ({ id: c.id, estado: "rechazado" })) : [],
+    });
+    if (!r) return false;
+    setCompanions(r.acompanantes);
+    setGuestInfo(r.invitado);
+    recargarAsistentes();
+    return true;
+  };
+
+  // Páginas del PDF (side event en PDF): dentro de la columna una vez
+  // validado y, con candado, solas detrás del desenfoque.
+  const hojasPdf = enPdf ? (
+    <div className={styles.pdf_hojas}>
+      {paginasPdf.length ? paginasPdf.map((p, i) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={p.url}
+          src={p.url}
+          srcSet={p.hd ? `${p.url} ${p.w}w, ${p.hd.url} ${p.hd.w}w` : undefined}
+          sizes={p.hd ? "100vw" : undefined}
+          width={p.w}
+          height={p.h}
+          alt={i === 0 ? info?.name ?? "Invitación" : ""}
+          loading={i < 2 ? "eager" : "lazy"}
+          decoding="async"
+          draggable={false}
+          className={styles.pdf_pag}
+        />
+      )) : (
+        <div className={styles.pdf_vacio}>
+          {preview ? "Sube el PDF de tu evento desde el editor" : "Este evento todavía no tiene su PDF."}
+        </div>
+      )}
+    </div>
+  ) : null;
+
   return (
     <>
       {contextHolder}
+      {enPdf && validated && (
+        <DockPop
+          color={info?.body.color}
+          guestInfo={guestInfo}
+          companions={companions}
+          permitirAcompanantes={info?.body?.allowCompanions !== false}
+          preview={preview}
+          calendario={calendarioDock}
+          paseActivo={paseActivo}
+          hidden={hoja !== null || chatAbierto}
+          onGuardar={guardarDock}
+          onRegistrar={registrarDock}
+          onDeclinar={declinarDock}
+          onVerPase={() => setHoja("pase")}
+          onCalendario={() => setHoja("calendario")}
+        />
+      )}
       {chatActivo && (
         <ChatPop
           open={chatAbierto}
@@ -1158,7 +1295,7 @@ export default function SideEvents({ info, password, preview, registroToken }: i
           // Foto del pase (vite → Pase digital) o, sin ella, la imagen del
           // link (la portada con sus elementos; con video, la que eligió el
           // organizador).
-          imagen={info.body?.wallet?.image || info.url_image || info.body?.image || null}
+          imagen={info.body?.wallet?.image || info.url_image || info.body?.image || datosPdf(info.body).pages?.[0]?.url || null}
           fecha={fechaCorta(info.body?.hour)}
           // Con hora de fin: "8:00 pm – 1:00 am".
           hora={[hora12(info.body?.hour), hora12(finDe(info.body))].filter(Boolean).join(" – ")}
@@ -1224,6 +1361,7 @@ export default function SideEvents({ info, password, preview, registroToken }: i
         // es el color del tema oscurecido, no el gris de arranque.
         style={info?.body.color ? { backgroundColor: darker(info.body.color, 0.8) ?? undefined, backgroundImage: "none", "--tema": info.body.color } as React.CSSProperties : undefined}
       >
+        {!enPdf && (<>
         <div ref={heroRef} className={styles.hero}>
           {/* Pop con video de fondo: en bucle y sin sonido; la imagen es su cuadro fijo. */}
           {/* La foto sola y el video van dentro de .hero_bg (el zoom del
@@ -1366,12 +1504,15 @@ export default function SideEvents({ info, password, preview, registroToken }: i
         />
 
         </div>
+        </>)}
+
+        {enPdf && !validated && hojasPdf}
 
         {
           validated &&
 
           <div
-            className={styles.info_cont}
+            className={`${styles.info_cont} ${enPdf ? styles.info_pdf : ""}`}
             style={
               {
                 "--blur-color": `${info?.body.color ?? "#000000"}`,
@@ -1382,12 +1523,15 @@ export default function SideEvents({ info, password, preview, registroToken }: i
               } as React.CSSProperties
             }
           >
+            {/* Side event en PDF: las páginas primero; la confirmación es el
+                dock flotante (DockPop). */}
+            {hojasPdf}
             {/* Elementos anclados a la página (`fijo`, el pin de la barra del
                 elemento en el editor): en la primera pantalla de esta columna,
                 así suben con el scroll como la fecha y el lugar, sin el zoom ni
                 el desvanecido de la portada; encima del texto y las tarjetas.
                 Misma columna y lienzo que la capa de la portada. */}
-            {(info?.body.stickers ?? []).some((st) => !st.hidden && st.fijo && st.kind !== "dibujo") && (
+            {!enPdf && (info?.body.stickers ?? []).some((st) => !st.hidden && st.fijo && st.kind !== "dibujo") && (
               <div aria-hidden className={styles.capa_anclados}>
                 <div className={styles.columna_fija}>
                   <div className={styles.stickers_capa}>
@@ -1403,12 +1547,14 @@ export default function SideEvents({ info, password, preview, registroToken }: i
                 scroll todo esto y lo demás (itinerario, cómo llegar, notas…)
                 sube encima de la portada fija. El editor (iattend-vite,
                 SideCanvas) acomoda la pieza igual. */}
+            {/* En PDF la confirmación es el dock (DockPop), no la primera pantalla. */}
+            {!enPdf && (<>
             <div ref={primeraRef} data-titulo-y={posicionTitulo(info?.body).y} className={`${styles.primera_pantalla} ${!confirmStep && !registro && !cambiandoRespuesta && (guestInfo?.state === "confirmado" || registroToken) ? styles.primera_confirmado : ""}`}>
               {/* Título, fecha y lugar se pueden ocultar desde Capas (coverHidden).
                   El título va solo en un bloque que ocupa el alto libre y se
                   acomoda en una cuadrícula 3 × 3 (body.titlePosition); la fecha
                   y el lugar van con él (.grupo_titulo). */}
-              <div className={styles.bloque_titulo} style={variablesPosicionTitulo(info?.body)}>
+              {!enPdf && <div className={styles.bloque_titulo} style={variablesPosicionTitulo(info?.body)}>
               <div className={styles.grupo_titulo}>
               {!portadaOculta(info?.body, "title") && <span
                 className={styles.titulo_portada}
@@ -1464,11 +1610,11 @@ export default function SideEvents({ info, password, preview, registroToken }: i
                 )}
               </div>
               </div>
-              </div>
+              </div>}
 
               {/* Patrocinadores en la portada (Pop, body.sponsors): la cinta
                   entre el lugar y los botones (handoff "Patrocinadores" §3.2). */}
-              {esPop && info?.body && patrocinadoresDe(info.body).layout === "portada" && hayPatrocinadores(info.body) && (
+              {esPop && !enPdf && info?.body && patrocinadoresDe(info.body).layout === "portada" && hayPatrocinadores(info.body) && (
                 <PortadaPatrocinadores body={info.body} />
               )}
               <AnimatePresence>
@@ -1596,12 +1742,13 @@ export default function SideEvents({ info, password, preview, registroToken }: i
                 </button>
               )}
             </div>
+            </>)}
 
             {/* Tarjeta del invitado. Privada y dirigida a alguien que aún no
                 confirma: va arriba, en la primera pantalla, con los botones de
                 confirmar debajo de la dedicatoria. */}
             <AnimatePresence>
-              {!dedicatoriaArriba && !confirmStep && guestInfo?.name && tarjetaInvitado}
+              {!enPdf && !dedicatoriaArriba && !confirmStep && guestInfo?.name && tarjetaInvitado}
             </AnimatePresence>
 
             {/* Tarjetas debajo de la portada, en el orden y sin las ocultas del
@@ -1613,7 +1760,8 @@ export default function SideEvents({ info, password, preview, registroToken }: i
                 aviso y se abre en la hoja. */}
             {(() => {
               const body = info?.body;
-              if (!body) return null;
+              // En PDF solo va el PDF: ninguna tarjeta debajo.
+              if (!body || enPdf) return null;
               const fecha = getEventDateOnly(body.hour, { state: body.address?.state, timezone: body.timezone });
               const clima = body.address?.city ? {
                 modo: body.weatherMode,
@@ -1755,11 +1903,11 @@ export default function SideEvents({ info, password, preview, registroToken }: i
               );
             })()}
 
-            <FooterCompact />
+            {!enPdf && <FooterCompact />}
           </div>
         }
         <div
-          className={styles.inv_locked_blured}
+          className={`${styles.inv_locked_blured} ${enPdf ? styles.locked_pdf : ""}`}
           style={{ pointerEvents: validated ? "none" : undefined, opacity: validated ? "0" : "1", backgroundColor: `${info?.body.color}20` }}
         >
           <div className={styles.locked_icon}>

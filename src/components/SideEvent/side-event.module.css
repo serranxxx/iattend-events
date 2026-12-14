@@ -1262,3 +1262,56 @@
   opacity: 0.5;
   color: var(--bloque-tinta, #fff);
 }
+
+/* ── Side event en PDF (body.formato === 'pdf', SideEvent.tsx `enPdf`) ──
+   Las páginas van en el scroll de la página, a todo el ancho y pegadas (como
+   la invitación en PDF). La confirmación es el dock flotante (DockPop); debajo
+   del PDF no va nada más. */
+.pdf_hojas {
+  position: relative;
+  width: 100%;
+  z-index: 1;
+}
+
+.pdf_pag {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #FFF;
+}
+
+.pdf_vacio {
+  min-height: 80dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  color: #FFF;
+  font-family: Poppins, sans-serif;
+  opacity: 0.8;
+}
+
+/* Sin el margen negativo de la portada. Las páginas van dentro de esta
+   columna, a todo el ancho pese a su padding de 24 px. */
+.info_cont.info_pdf {
+  margin-top: 0;
+  overflow: visible;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.info_cont.info_pdf>.pdf_hojas {
+  width: calc(100% + 48px);
+  margin: 0 -24px;
+  z-index: 1;
+}
+
+
+/* Candado de un side event privado: fijo a la pantalla (con el PDF el
+   contenido mide varias pantallas y el candado quedaba a la mitad). */
+.inv_locked_blured.locked_pdf {
+  position: fixed;
+  inset: 0;
+  height: auto;
+}
