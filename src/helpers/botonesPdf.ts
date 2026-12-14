@@ -27,6 +27,44 @@ export const linkDeBoton = (url?: string | null): string | null => {
   return null;
 };
 
+// Botón para copiar (accion "copiar"): copia su texto al portapapeles y no
+// navega. Gemela de vite Pdf/botonesPdf.js.
+export const esCopiar = (it?: { kind?: string; accion?: string | null } | null): boolean =>
+  it?.kind === "boton" && it?.accion === "copiar";
+
+// Lo que hace el botón: el texto a copiar o el link; null = no hace nada.
+export const destinoBoton = (it: { kind?: string; accion?: string | null; copiar?: string | null; url?: string | null }): string | null =>
+  esCopiar(it) ? (it.copiar ?? "").trim() || null : linkDeBoton(it.url);
+
+// Copia al portapapeles; si la API no está (http, WebView viejo), con un
+// textarea y execCommand.
+export const copiarTexto = async (texto: string): Promise<boolean> => {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(texto);
+      return true;
+    }
+  } catch {
+    /* cae al respaldo */
+  }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = texto;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, texto.length);
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+};
+
 // Tamaño de letra = ancho del botón × factor (en cqw del PDF), como los textos.
 export const LETRA_BOTON = 0.085;
 

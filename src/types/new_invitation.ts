@@ -406,6 +406,10 @@ export interface LayerItem {
   id: string;
   kind: LayerItemKind;
   url?: string; // sticker (imagen) o botón (a dónde lleva)
+  // botón: "copiar" = copia `copiar` al portapapeles en lugar de navegar;
+  // sin acción, es un link (`url`).
+  accion?: "copiar" | null;
+  copiar?: string | null;
   icon?: string; // nombre del ícono de lucide, o "it:<n>" (ícono del itinerario)
   // ícono del catálogo del editor (editor_assets): URL del SVG; `tint` = se
   // pinta del color del elemento (mask). Sin `src` se usa `icon`.

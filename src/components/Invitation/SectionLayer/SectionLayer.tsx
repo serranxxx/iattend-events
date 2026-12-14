@@ -3,13 +3,13 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowDown, ArrowUp, Bird, BringToFront, Cake, Camera, Church, CopyPlus, Ellipsis, Flower, Flower2, Gem, Heart,
-  Infinity as InfinityIcon, Leaf, Link2, Lock, LockOpen, Moon, Music, SendToBack, Sparkles, Star, Sun, Trash2, Wine,
+  Copy, Infinity as InfinityIcon, Leaf, Link2, Lock, LockOpen, Moon, Music, SendToBack, Sparkles, Star, Sun, Trash2, Wine,
 } from "lucide-react";
 import type { Generals, LayerItem } from "@/types/new_invitation";
 import { Separador } from "../Separator/Separator";
 import { iconsItinerary } from "@/helpers/icons";
 import styles from "./section-layer.module.css";
-import { AR_TRANSPARENTE, esTransparente, estiloBoton, LETRA_BOTON, linkDeBoton } from "@/helpers/botonesPdf";
+import { AR_TRANSPARENTE, copiarTexto, destinoBoton, esCopiar, esTransparente, estiloBoton, LETRA_BOTON, linkDeBoton } from "@/helpers/botonesPdf";
 import Vector from "../../Vector/Vector";
 import Dibujo from "../../SideEvent/Dibujo";
 import type { PopSticker } from "@/types/side_event";
@@ -88,13 +88,27 @@ type Props = {
   bodyFont?: string;
   // Colores del tema (generals.colors): atajos del selector de color.
   palette?: string[];
+  // Idioma del invitado (aviso "Copiado" de los botones para copiar).
+  lang?: string | null;
   onChange?: (_items: LayerItem[]) => void;
 };
 
 // Distancia (px) a la que un elemento se pega a una guía al moverlo.
 const SNAP_PX = 6;
 
-export function SectionLayer({ section, items, editMode = false, accent, titleFont, bodyFont, onChange }: Props) {
+export function SectionLayer({ section, items, editMode = false, accent, titleFont, bodyFont, lang, onChange }: Props) {
+  // Botón para copiar que acaba de copiar: enseña "Copiado" un momento.
+  const [copiado, setCopiado] = useState<string | null>(null);
+  const copiadoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (copiadoTimer.current) clearTimeout(copiadoTimer.current); }, []);
+  const copiarDe = async (it: LayerItem) => {
+    const texto = destinoBoton(it);
+    if (!texto) return;
+    if (!(await copiarTexto(texto))) return;
+    setCopiado(it.id);
+    if (copiadoTimer.current) clearTimeout(copiadoTimer.current);
+    copiadoTimer.current = setTimeout(() => setCopiado(null), 1500);
+  };
   const layerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [selected, setSelected] = useState<string | null>(null);
@@ -467,6 +481,42 @@ export function SectionLayer({ section, items, editMode = false, accent, titleFo
     // Botón con link (invitación en PDF). En el editor no navega: se elige y
     // se mueve como cualquier elemento; el invitado lo toca y abre su link.
     if (it.kind === "boton") {
+      // Para copiar: un <button> que copia su texto y no navega.
+      if (esCopiar(it)) {
+        const sinTexto = !destinoBoton(it);
+        const listo = copiado === it.id;
+        const transparente = esTransparente(it);
+        return (
+          <button
+            type="button"
+            className={transparente ? styles.zonaLink : styles.boton}
+            data-estilo={transparente ? undefined : estiloBoton(it)}
+            data-sin-link={sinTexto || undefined}
+            data-copiado={listo || undefined}
+            aria-label={transparente ? it.text?.trim() || "Copiar" : undefined}
+            onClick={editMode || sinTexto ? undefined : () => void copiarDe(it)}
+            style={transparente ? { aspectRatio: `1 / ${it.ar ?? AR_TRANSPARENTE}` } : {
+              "--boton-fondo": it.bg || accent,
+              "--boton-tinta": it.color || "#FFFFFF",
+              "--boton-borde": it.stroke || "transparent",
+              "--boton-grosor": `${(it.strokeWidth ?? 0) > 0 ? it.strokeWidth : 0}px`,
+              fontSize: `${it.w * LETRA_BOTON}cqw`,
+              fontFamily: it.font || bodyFont,
+            } as React.CSSProperties}
+          >
+            {transparente ? (
+              <>
+                {editMode && <Copy className={styles.zonaLinkIcono} />}
+                {listo && <span className={styles.avisoCopiado}>{lang === "en" ? "Copied" : "Copiado"}</span>}
+              </>
+            ) : (
+              <span className={styles.botonTexto}>
+                {listo ? (lang === "en" ? "Copied" : "Copiado") : it.text?.trim() || "Copiar"}
+              </span>
+            )}
+          </button>
+        );
+      }
       const href = editMode ? null : linkDeBoton(it.url);
       const externo = Boolean(href && /^https?:/i.test(href));
       // Transparente: solo la zona que se toca, sin texto ni color. Editando

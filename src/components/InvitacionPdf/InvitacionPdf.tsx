@@ -241,6 +241,7 @@ export default function InvitacionPdf({
           {(editMode || elementos.length > 0) && (
             <SectionLayer
               section="pdf"
+              lang={lang}
               items={elementos}
               editMode={editMode || dibujando === "seleccion"}
               accent={colores.accent}
