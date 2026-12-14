@@ -638,3 +638,31 @@
 @media (prefers-reduced-motion: reduce) {
   .boton { transition: none; }
 }
+
+/* Botón para copiar (accion "copiar"): es un <button>, sin los estilos del
+   navegador; se ve igual que el link de su mismo estilo. */
+button.boton,
+button.zonaLink {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  font-family: inherit;
+}
+
+button.zonaLink {
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
+
+/* Aviso "Copiado" de la zona transparente (el botón no tiene texto). */
+.avisoCopiado {
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: rgba(20, 18, 24, 0.82);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
