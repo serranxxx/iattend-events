@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Address, ItineraryItem } from "@/types/new_invitation";
 import { isGlyphIcon, isImageIcon, SEPARADOR_COLOR } from "@/helpers/icons";
 import { esUrlDeVector } from "@/helpers/vector";
+import type { MomentFields } from "./MomentFields";
 
 // Catálogo de estilos del itinerario (handoff "Itinerario Catálogo"). El
 // estilo vive en itinerary.style; "1a" (o vacío) es el zigzag de siempre y
@@ -53,6 +54,8 @@ export type StyledItineraryProps = {
   iconSlot: (_index: number, _node: React.ReactNode) => React.ReactNode;
   renderIcon: (_icon: number | string | null, _size: number, _color: string) => React.ReactNode;
   addButton: React.ReactNode;
+  // Nombre, lugar y hora, editables sobre la pieza (MomentFields.tsx).
+  campos: MomentFields;
 };
 
 const alpha = (hex: string, a: number) => {
@@ -82,7 +85,7 @@ function Cover({ src, fallback, style }: { src: string; fallback: React.ReactNod
 }
 
 export function StyledItinerary(p: StyledItineraryProps) {
-  const { styleId, items, ink, surface, onSurface, sombra, colors, sans, serif, cta, editMode, listRef, row, showDelete, onDelete, onOpen, iconSlot, renderIcon, addButton } = p;
+  const { styleId, items, ink, surface, onSurface, sombra, colors, sans, serif, cta, editMode, listRef, row, showDelete, onDelete, onOpen, iconSlot, renderIcon, addButton, campos } = p;
   const soft = alpha(ink, 0.65);
   // Relleno detrás de un ícono; una imagen (ilustración) no lleva: se ve
   // directo sobre la tarjeta.
@@ -138,7 +141,7 @@ export function StyledItinerary(p: StyledItineraryProps) {
   const del = (i: number) => showDelete(i) && (
     <button type="button" className="edit_row_delete" data-edit-row-delete onClick={(e) => { e.stopPropagation(); onDelete(i); }}>Eliminar</button>
   );
-  const add = editMode ? <div style={{ display: "flex", justifyContent: "center", paddingTop: 16 }}>{addButton}</div> : null;
+  const add = editMode ? <div className="edit_extra">{addButton}</div> : null;
   const base: React.CSSProperties = { width: "100%", boxSizing: "border-box", textAlign: "left", color: ink };
 
   switch (styleId) {
@@ -153,9 +156,9 @@ export function StyledItinerary(p: StyledItineraryProps) {
                 <span style={{ position: "absolute", left: -28, top: 4, width: 15, height: 15, borderRadius: "50%", background: surface, boxShadow: sombra, border: `2px solid ${ink}`, boxSizing: "border-box" }} />
                 {iconSlot(i, visual(it, "art", { width: 64, height: 64, borderRadius: 14, flex: "none" }))}
                 <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                  <span style={{ fontFamily: sans, fontSize: 12, fontWeight: 600, letterSpacing: 1, color: colors.actions }}>{it.time}</span>
-                  <span style={{ fontFamily: sans, fontSize: 17, fontWeight: 500 }}>{it.name}</span>
-                  <span style={{ fontFamily: sans, fontSize: 13, color: soft, lineHeight: 1.35 }}>{it.subtext}</span>
+                  {campos.time(i, { fontFamily: sans, fontSize: 12, fontWeight: 600, letterSpacing: 1, color: colors.actions })}
+                  {campos.name(i, { fontFamily: sans, fontSize: 17, fontWeight: 500 })}
+                  {campos.place(i, { fontFamily: sans, fontSize: 13, color: soft, lineHeight: 1.35 })}
                   <Cta i={i} style={{ marginTop: 4, fontSize: 13, fontWeight: 500 }} />
                   {del(i)}
                 </div>
@@ -175,15 +178,15 @@ export function StyledItinerary(p: StyledItineraryProps) {
               const t = splitTime(it.time);
               return (
                 <div key={i} {...row(i, { display: "grid", gridTemplateColumns: "86px 1px minmax(0, 1fr)", gap: 16, alignItems: "stretch" })}>
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", paddingTop: 2 }}>
+                  {campos.time(i, { display: "flex", flexDirection: "column", alignItems: "flex-end", paddingTop: 2 }, <>
                     <span style={{ fontFamily: serif, fontSize: 34, fontWeight: 500, lineHeight: 1 }}>{t.hh}</span>
                     <span style={{ fontFamily: sans, fontSize: 11, letterSpacing: 2 }}>{t.ampm}</span>
-                  </div>
+                  </>)}
                   <span style={{ background: line }} />
                   <div style={{ display: "flex", flexDirection: "column", gap: 3, paddingBottom: 6, minWidth: 0 }}>
                     {iconSlot(i, <span style={{ display: "inline-flex", width: 24, height: 24 }}>{renderIcon(it.icon, 22, colors.actions)}</span>)}
-                    <span style={{ fontFamily: serif, fontSize: 22, fontWeight: 600 }}>{it.name}</span>
-                    <span style={{ fontFamily: sans, fontSize: 12.5, lineHeight: 1.35, color: soft }}>{it.subtext}</span>
+                    {campos.name(i, { fontFamily: serif, fontSize: 22, fontWeight: 600 })}
+                    {campos.place(i, { fontFamily: sans, fontSize: 12.5, lineHeight: 1.35, color: soft })}
                     <Cta i={i} icon="right" style={{ marginTop: 6, alignSelf: "flex-start", height: 30, padding: "0 14px", borderRadius: 99, background: surface, boxShadow: sombra, color: onSurface, fontSize: 12, fontWeight: 500 }} />
                     {del(i)}
                   </div>
@@ -205,9 +208,9 @@ export function StyledItinerary(p: StyledItineraryProps) {
                 <div style={{ width: "100%", boxSizing: "border-box", background: surface, borderRadius: 20, padding: 18, display: "flex", alignItems: "center", gap: 14, boxShadow: sombra ?? "0 6px 16px rgba(0, 0, 0, 0.08)", color: onSurface }}>
                   {iconSlot(i, <div style={{ width: 52, height: 52, flex: "none", borderRadius: "50%", background: fill(it.icon, onSurface), display: "grid", placeItems: "center" }}>{renderIcon(it.icon, 22, surface)}</div>)}
                   <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
-                    <span style={{ fontFamily: sans, fontSize: 16, fontWeight: 600 }}>{it.name}</span>
-                    <span style={{ fontFamily: sans, fontSize: 12.5, opacity: 0.7 }}>{it.subtext}</span>
-                    <span style={{ fontFamily: sans, fontSize: 12.5, fontWeight: 500 }}>{it.time}</span>
+                    {campos.name(i, { fontFamily: sans, fontSize: 16, fontWeight: 600 })}
+                    {campos.place(i, { fontFamily: sans, fontSize: 12.5, opacity: 0.7 })}
+                    {campos.time(i, { fontFamily: sans, fontSize: 12.5, fontWeight: 500 })}
                   </div>
                   <Cta i={i} icon="none" style={{ height: 32, padding: "0 12px", flex: "none", borderRadius: 99, background: colors.primary, color: colors.accent, fontSize: 12, fontWeight: 600, whiteSpace: "nowrap" }} />
                 </div>
@@ -231,12 +234,12 @@ export function StyledItinerary(p: StyledItineraryProps) {
                 <div key={i} {...row(i, { flex: "none", width: 200, display: "flex", flexDirection: "column", gap: 14 })}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
                     <span style={{ width: 21, height: 21, borderRadius: "50%", background: ink, border: `5px solid ${surface}`, boxShadow: `0 0 0 1px ${ink}`, boxSizing: "border-box" }} />
-                    <span style={{ fontFamily: sans, fontSize: 13, fontWeight: 600 }}>{it.time}</span>
+                    {campos.time(i, { fontFamily: sans, fontSize: 13, fontWeight: 600 })}
                   </div>
                   <div style={{ borderRadius: 18, background: surface, boxShadow: sombra, padding: 14, display: "flex", flexDirection: "column", gap: 6, color: onSurface }}>
                     {iconSlot(i, visual(it, "photo", { width: 172, height: 96, borderRadius: 12 }))}
-                    <span style={{ fontFamily: sans, fontSize: 16, fontWeight: 500 }}>{it.name}</span>
-                    <span style={{ fontFamily: sans, fontSize: 12.5, opacity: 0.65, lineHeight: 1.35, minHeight: 34 }}>{it.subtext}</span>
+                    {campos.name(i, { fontFamily: sans, fontSize: 16, fontWeight: 500 })}
+                    {campos.place(i, { fontFamily: sans, fontSize: 12.5, opacity: 0.65, lineHeight: 1.35, minHeight: 34 })}
                     <Cta i={i} style={{ justifyContent: "center", height: 32, borderRadius: 99, background: colors.primary, color: colors.accent, fontSize: 12.5, fontWeight: 500 }} />
                     {del(i)}
                   </div>
@@ -257,12 +260,12 @@ export function StyledItinerary(p: StyledItineraryProps) {
               <div key={i} {...row(i, { display: "grid", gridTemplateColumns: "56px minmax(0, 1fr) auto", gap: 12, alignItems: "start", borderTop: `1px solid ${ink}`, padding: "16px 0" })}>
                 <span style={{ fontFamily: serif, fontSize: 40, fontWeight: 500, lineHeight: 0.9 }}>{String(i + 1).padStart(2, "0")}</span>
                 <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                  <span style={{ fontFamily: serif, fontStyle: "italic", fontSize: 22 }}>{it.name}</span>
-                  <span style={{ fontFamily: sans, fontSize: 12.5, color: soft, lineHeight: 1.35 }}>{it.subtext}</span>
+                  {campos.name(i, { fontFamily: serif, fontStyle: "italic", fontSize: 22 })}
+                  {campos.place(i, { fontFamily: sans, fontSize: 12.5, color: soft, lineHeight: 1.35 })}
                   <Cta i={i} icon="none" style={{ marginTop: 6, alignSelf: "flex-start", fontSize: 12, fontWeight: 500, textDecoration: "underline", textUnderlineOffset: 3 }} />
                   {del(i)}
                 </div>
-                <span style={{ fontFamily: sans, fontSize: 13, fontWeight: 500, whiteSpace: "nowrap" }}>{it.time}</span>
+                {campos.time(i, { fontFamily: sans, fontSize: 13, fontWeight: 500, whiteSpace: "nowrap" })}
               </div>
             ))}
           </div>
@@ -280,12 +283,12 @@ export function StyledItinerary(p: StyledItineraryProps) {
               <div key={i} {...row(i, { position: "relative", display: "flex", gap: 16, alignItems: "center" })}>
                 {iconSlot(i, <div style={{ width: 48, height: 48, flex: "none", borderRadius: "50%", background: fill(it.icon, surface), boxShadow: isImageIcon(it.icon) ? undefined : sombra, display: "grid", placeItems: "center", boxSizing: "border-box" }}>{renderIcon(it.icon, 20, onSurface)}</div>)}
                 <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
-                  <span style={{ fontFamily: sans, fontSize: 16, fontWeight: 500 }}>{it.name}</span>
-                  <span style={{ fontFamily: sans, fontSize: 12.5, color: soft }}>{it.subtext}</span>
+                  {campos.name(i, { fontFamily: sans, fontSize: 16, fontWeight: 500 })}
+                  {campos.place(i, { fontFamily: sans, fontSize: 12.5, color: soft })}
                   {del(i)}
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
-                  <span style={{ fontFamily: sans, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap" }}>{it.time}</span>
+                  {campos.time(i, { fontFamily: sans, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap" })}
                   <Cta i={i} icon="none" style={{ height: 26, padding: "0 10px", borderRadius: 99, background: surface, boxShadow: sombra, color: onSurface, fontSize: 11, fontWeight: 600, whiteSpace: "nowrap" }} />
                 </div>
               </div>
@@ -303,9 +306,9 @@ export function StyledItinerary(p: StyledItineraryProps) {
             {items.map((it, i) => (
               <div key={i} {...row(i, { display: "flex", flexDirection: "column", alignItems: "center", gap: 4 })}>
                 {iconSlot(i, visual(it, "art", { width: 110, height: 110, borderRadius: "50%" }))}
-                <span style={{ marginTop: 8, fontFamily: sans, fontSize: 12, letterSpacing: 3 }}>{it.time}</span>
-                <span style={{ fontFamily: serif, fontSize: 26, fontWeight: 600, lineHeight: 1.1 }}>{it.name}</span>
-                <span style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.35, maxWidth: 240, color: soft }}>{it.subtext}</span>
+                {campos.time(i, { marginTop: 8, fontFamily: sans, fontSize: 12, letterSpacing: 3 })}
+                {campos.name(i, { fontFamily: serif, fontSize: 26, fontWeight: 600, lineHeight: 1.1 })}
+                {campos.place(i, { fontFamily: sans, fontSize: 13, lineHeight: 1.35, maxWidth: 240, color: soft })}
                 <Cta i={i} icon="none" style={{ marginTop: 6, fontSize: 12, fontWeight: 600, letterSpacing: 2, textTransform: "uppercase", borderBottom: `1px solid ${colors.actions}`, paddingBottom: 2 }} />
                 {del(i)}
                 {i < items.length - 1 && <span style={{ width: 0, height: 36, borderLeft: `1.5px dotted ${line}`, margin: "12px 0" }} />}
@@ -326,12 +329,12 @@ export function StyledItinerary(p: StyledItineraryProps) {
               {items.map((it, i) => (
                 <div key={i} {...row(i, { width: "100%", display: "flex", flexDirection: "column", gap: 4 })}>
                   <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-                    <span style={{ fontFamily: serif, fontSize: 21, fontWeight: 600 }}>{it.name}</span>
+                    {campos.name(i, { fontFamily: serif, fontSize: 21, fontWeight: 600 })}
                     <span style={{ flex: 1, borderBottom: `1px dotted ${line}`, transform: "translateY(-4px)" }} />
-                    <span style={{ fontFamily: sans, fontSize: 13, fontWeight: 500, whiteSpace: "nowrap" }}>{it.time}</span>
+                    {campos.time(i, { fontFamily: sans, fontSize: 13, fontWeight: 500, whiteSpace: "nowrap" })}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-                    <span style={{ fontFamily: serif, fontStyle: "italic", fontSize: 15, color: soft }}>{it.subtext}</span>
+                    {campos.place(i, { fontFamily: serif, fontStyle: "italic", fontSize: 15, color: soft })}
                     <Cta i={i} icon="none" style={{ fontSize: 11.5, fontWeight: 500, color: colors.actions, textDecoration: "underline", textUnderlineOffset: 3, whiteSpace: "nowrap" }} />
                   </div>
                   {del(i)}
@@ -355,9 +358,9 @@ export function StyledItinerary(p: StyledItineraryProps) {
             {items.map((it, i) => (
               <div key={i} {...row(i, { display: "flex", flexDirection: "column", alignItems: "center", gap: 6 })}>
                 {iconSlot(i, visual(it, "photo", { width: "100%", aspectRatio: "3 / 4", borderRadius: "99px 99px 10px 10px", border: `1px solid ${line}`, boxSizing: "border-box" }))}
-                <span style={{ fontFamily: sans, fontSize: 12, fontWeight: 600, letterSpacing: 1 }}>{it.time}</span>
-                <span style={{ fontFamily: serif, fontSize: 19, fontWeight: 600, lineHeight: 1 }}>{it.name}</span>
-                <span style={{ fontFamily: sans, fontSize: 11, lineHeight: 1.3, minHeight: 43, color: soft }}>{it.subtext}</span>
+                {campos.time(i, { fontFamily: sans, fontSize: 12, fontWeight: 600, letterSpacing: 1 })}
+                {campos.name(i, { fontFamily: serif, fontSize: 19, fontWeight: 600, lineHeight: 1 })}
+                {campos.place(i, { fontFamily: sans, fontSize: 11, lineHeight: 1.3, minHeight: 43, color: soft })}
                 <Cta i={i} icon="none" style={{ height: 28, padding: "0 10px", borderRadius: 99, background: surface, boxShadow: sombra, color: onSurface, fontSize: 10.5, fontWeight: 600, whiteSpace: "nowrap" }} />
                 {del(i)}
               </div>
@@ -377,12 +380,12 @@ export function StyledItinerary(p: StyledItineraryProps) {
             <span style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 1, background: line }} />
             {items.map((it, i) => (
               <div key={i} {...row(i, { position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 8 })}>
-                <span style={{ height: 28, padding: "0 14px", borderRadius: 99, background: surface, boxShadow: sombra, color: onSurface, display: "inline-flex", alignItems: "center", fontFamily: sans, fontSize: 12.5, fontWeight: 600 }}>{it.time}</span>
+                {campos.time(i, { height: 28, padding: "0 14px", borderRadius: 99, background: surface, boxShadow: sombra, color: onSurface, display: "inline-flex", alignItems: "center", fontFamily: sans, fontSize: 12.5, fontWeight: 600 })}
                 <div style={{ width: "100%", boxSizing: "border-box", borderRadius: 20, background: alpha(surface, 0.55), boxShadow: sombra, backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", border: `1px solid ${alpha(surface, 0.8)}`, padding: "14px 16px", display: "flex", alignItems: "center", gap: 12, color: onSurface }}>
                   {iconSlot(i, <span style={{ display: "inline-flex" }}>{renderIcon(it.icon, 22, onSurface)}</span>)}
                   <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-                    <span style={{ fontFamily: sans, fontSize: 15, fontWeight: 600 }}>{it.name}</span>
-                    <span style={{ fontFamily: sans, fontSize: 12, opacity: 0.65 }}>{it.subtext}</span>
+                    {campos.name(i, { fontFamily: sans, fontSize: 15, fontWeight: 600 })}
+                    {campos.place(i, { fontFamily: sans, fontSize: 12, opacity: 0.65 })}
                   </div>
                   <Cta i={i} icon="none" style={{ height: 30, padding: "0 12px", borderRadius: 99, background: colors.primary, color: colors.accent, fontSize: 12, fontWeight: 600, whiteSpace: "nowrap" }} />
                 </div>
@@ -407,17 +410,17 @@ export function StyledItinerary(p: StyledItineraryProps) {
                   onClick={editMode ? undefined : () => onOpen(i)}
                 >
                   {visual(it, "map", { width: "100%", height: 84 })}
-                  <span style={{ position: "absolute", left: 10, top: 10, height: 24, padding: "0 10px", borderRadius: 99, background: colors.primary, color: colors.accent, display: "inline-flex", alignItems: "center", fontFamily: sans, fontSize: 11.5, fontWeight: 600 }}>{it.time}</span>
+                  {campos.time(i, { position: "absolute", left: 10, top: 10, height: 24, padding: "0 10px", borderRadius: 99, background: colors.primary, color: colors.accent, display: "inline-flex", alignItems: "center", fontFamily: sans, fontSize: 11.5, fontWeight: 600 })}
                 </div>
                 <div style={{ padding: "12px 14px", display: "flex", alignItems: "center", gap: 12 }}>
                   {iconSlot(i, <div style={{ width: 40, height: 40, flex: "none", borderRadius: 12, background: fill(it.icon, alpha(onSurface, 0.06)), display: "grid", placeItems: "center" }}>{renderIcon(it.icon, 18, onSurface)}</div>)}
                   <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-                    <span style={{ fontFamily: sans, fontSize: 15, fontWeight: 600 }}>{it.name}</span>
-                    <span style={{ fontFamily: sans, fontSize: 12, opacity: 0.6 }}>{it.subtext}</span>
+                    {campos.name(i, { fontFamily: sans, fontSize: 15, fontWeight: 600 })}
+                    {campos.place(i, { fontFamily: sans, fontSize: 12, opacity: 0.6 })}
                   </div>
                   <Cta i={i} style={{ height: 32, padding: "0 12px", borderRadius: 99, background: colors.primary, color: colors.accent, fontSize: 12, fontWeight: 500, whiteSpace: "nowrap" }} />
                 </div>
-                {showDelete(i) && <div style={{ padding: "0 14px 12px" }}>{del(i)}</div>}
+                {showDelete(i) && <div data-edit-extra style={{ padding: "0 14px 12px" }}>{del(i)}</div>}
               </div>
             ))}
           </div>

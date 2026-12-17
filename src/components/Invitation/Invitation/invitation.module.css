@@ -36,7 +36,8 @@
    que el footer se alcance a ver. */
 @supports (-webkit-touch-callout: none) {
   .invitation_footer {
-    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 88px);
+    /* --k: la barra no crece con el lienzo (layout/Lienzo). */
+    padding-bottom: calc((env(safe-area-inset-bottom, 0px) + 88px) / var(--k, 1));
   }
 }
 

@@ -8,7 +8,6 @@ import GalleryWeb from "./GalleryWeb/GalleryWeb";
 import { useIsSplitLayout } from "../layout/InvitationLayout";
 import { WebSection } from "../layout/WebSection";
 import web from "../layout/web-section.module.css";
-import { Button } from "antd";
 import { Plus } from "lucide-react";
 import { EditableText } from "../EditableText";
 
@@ -16,6 +15,7 @@ type DresscodeProps = {
   dev: boolean;
   invitation: NewInvitation;
   ui?: InvitationUIBundle | null;
+  lang?: string | null;
   // Modo edición (ver Invitation.tsx): título encima, fondo, ocultar,
   // separador e imágenes (mismo mini panel que el dresscode).
   editMode?: boolean;
@@ -23,7 +23,7 @@ type DresscodeProps = {
   onFieldTool?: (_field: string, _rect: { x: number; y: number; w: number; h: number }, _section?: string) => void;
 };
 
-export const Gallery = forwardRef<HTMLDivElement, DresscodeProps>(function Gallery({ dev, invitation, ui, editMode = false, onFieldChange, onFieldTool }, ref) {
+export const Gallery = forwardRef<HTMLDivElement, DresscodeProps>(function Gallery({ dev, invitation, ui, lang, editMode = false, onFieldChange, onFieldTool }, ref) {
   const content = invitation.gallery;
   const generals = invitation.generals;
 
@@ -159,25 +159,15 @@ export const Gallery = forwardRef<HTMLDivElement, DresscodeProps>(function Galle
                   // En edición el toque es para el panel, no para el abanico.
                   onClickCapture={editMode ? openImagesTool : undefined}
                 >
-                  <StyledGallery styleId={styleId} images={images} invitation={invitation} editMode={editMode} />
+                  <StyledGallery styleId={styleId} images={images} invitation={invitation} editMode={editMode} lang={lang} />
                 </div>
               </FadeIn>
             }
             {editMode && !(images?.length > 0) && (
-              <div className="edit_drawer_empty_box" style={{ minHeight: 200 }}>
-                <Button
-                  data-edit-hit
-                  icon={<Plus size={14} />}
-                  onClick={openImagesTool}
-                  style={{
-                    backgroundColor: content?.dynamic_background?.active ? (content?.inverted ? primary : secondary) : primary,
-                    color: accent,
-                    boxShadow: "0 0 6px 0 rgba(0, 0, 0, 0.25)",
-                    border: "none",
-                  }}
-                >
-                  Agregar imágenes
-                </Button>
+              <div className="edit_extra" data-gap>
+                <button type="button" className="edit_glass_btn" data-edit-hit onClick={openImagesTool}>
+                  <Plus size={14} /> Agregar imágenes
+                </button>
               </div>
             )}
           </div>

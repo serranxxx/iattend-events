@@ -53,7 +53,7 @@ export default function FanStack({
               background: bg,
               overflow: "hidden",
               zIndex: i,
-              padding: "clamp(12px, 2vw, 24px)",
+              padding: "clamp(12px, calc(2 * var(--vw, 1vw)), 24px)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -66,7 +66,7 @@ export default function FanStack({
                   fontFamily,
                   lineHeight: 1.4,
                   fontWeight: 500,
-                  fontSize: "clamp(12px, 2vw, 18px)",
+                  fontSize: "clamp(12px, calc(2 * var(--vw, 1vw)), 18px)",
                   whiteSpace: "pre-wrap",
                 }}
               >
@@ -80,7 +80,7 @@ export default function FanStack({
                     color,
                     opacity: 0.6,
                     fontFamily,
-                    fontSize: "clamp(10px, 1.5vw, 14px)",
+                    fontSize: "clamp(10px, calc(1.5 * var(--vw, 1vw)), 14px)",
                   }}
                 >
                   …

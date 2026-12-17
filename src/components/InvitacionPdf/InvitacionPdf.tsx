@@ -221,10 +221,10 @@ export default function InvitacionPdf({
     : {};
 
   return (
-    <div className={styles.pagina} style={{ background: colores.primary }}>
+    <div className={styles.pagina} data-pagina="" style={{ background: colores.primary }}>
       {contextHolder}
 
-      <main className={styles.documento} data-bloqueada={!validated || undefined} aria-hidden={!validated || undefined}>
+      <main className={styles.documento} data-hoja="" data-bloqueada={!validated || undefined} aria-hidden={!validated || undefined}>
         {/* Zona del PDF: las páginas y, encima, sus elementos sueltos
             (decorations.pdf) en % de esta caja: quedan fijos sobre el PDF en
             cualquier pantalla. En el editor es la zona "pdf" (soltar
@@ -342,7 +342,7 @@ export default function InvitacionPdf({
       {/* Plan Pro: el mismo dock que la invitación normal (confirmación,
           pases, Lia, Photo Wall). Los demás planes: la barra de confirmar. */}
       {validated && pro && (
-        <div {...abrirPersonalizacion}>
+        <div data-flotante="" {...abrirPersonalizacion}>
           <InvitationDock
             invitation={invitation}
             invitationID={invitationID}
@@ -363,7 +363,7 @@ export default function InvitacionPdf({
       {validated && !pro && (
         // Editando, los botones no hacen lo suyo: tocarlos abre la
         // Personalización avanzada del editor.
-        <div {...abrirPersonalizacion}>
+        <div data-flotante="" {...abrirPersonalizacion}>
           <InvitationControlBar
             // Confirmado → "Editar respuesta" (como Lite) en cualquier plan;
             // paperless sigue confirmando por WhatsApp.

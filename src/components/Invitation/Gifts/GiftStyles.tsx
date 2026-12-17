@@ -232,7 +232,7 @@ export function StyledGifts({ styleId, invitation, ui, brands = [], editMode = f
   const toggle = () => { setOpen((o) => !o); setSel(null); };
 
   const addBtn = editMode && n < MAX_CARDS ? (
-    <div style={{ display: "flex", justifyContent: "center", paddingTop: 12 }}>
+    <div className="edit_extra">
       <button type="button" className="edit_glass_btn" data-edit-hit onClick={addCard}><Plus size={14} /> Tarjeta</button>
     </div>
   ) : null;
@@ -356,7 +356,7 @@ export function StyledGifts({ styleId, invitation, ui, brands = [], editMode = f
               const turned = Boolean(flip[i]);
               const tap = () => { setFlip((f) => ({ ...f, [i]: !f[i] })); if (editMode) setSel(turned ? null : i); };
               return (
-                <div key={i} {...keys(tap)} aria-label={b.label} onClick={(e) => { e.stopPropagation(); tap(); }} style={{ flex: "none", width: "min(300px, calc(100vw - 80px))", aspectRatio: "300 / 188", perspective: 1000, cursor: "pointer", scrollSnapAlign: "center" }}>
+                <div key={i} {...keys(tap)} aria-label={b.label} onClick={(e) => { e.stopPropagation(); tap(); }} style={{ flex: "none", width: "min(300px, calc(100 * var(--vw, 1vw) - 80px))", aspectRatio: "300 / 188", perspective: 1000, cursor: "pointer", scrollSnapAlign: "center" }}>
                   <div style={{ position: "relative", width: "100%", height: "100%", transformStyle: "preserve-3d", transition: tr(`transform .6s ${EASE}`), transform: turned && !reduced ? "rotateY(180deg)" : "rotateY(0deg)" }}>
                     <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", opacity: reduced && turned ? 0 : 1, transition: "opacity .3s" }}>
                       {face({ i, showInfo: false, sub: <span style={{ fontSize: 11.5, opacity: 0.8, display: "inline-flex", alignItems: "center", gap: 5 }}><RefreshCw size={12} />{ui.labels.tapToSee ?? "Toca para ver"}</span> })}

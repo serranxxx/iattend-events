@@ -4,9 +4,11 @@ import InvitacionPdf from "@/components/InvitacionPdf/InvitacionPdf";
 import MuestrarioPdf from "@/components/InvitacionPdf/MuestrarioPdf";
 import { esPdf } from "@/helpers/pdfInvitacion";
 import { borrarEnSeccion, esBorrador, trazoNuevo, type Pincel } from "@/helpers/dibujoInvitacion";
+import { guardarEn } from "@/helpers/posicionElemento";
 import uiES from "@/data/ui/invitation_ui_es";
 import { InvitationType, InvitationUIBundle, LayerItem, NewInvitation } from "@/types/new_invitation";
 import { Texture } from "@/lib/textures/cache";
+import { useCerca, type Cerca } from "./useCerca";
 import type { GiftBrand } from "@/lib/giftBrands/cache";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -31,8 +33,20 @@ type FontOverride = { family: string; google_axis?: string | null };
 // ── Elementos sueltos arrastrados desde el editor (Elementos / Stickers) ──
 // El editor manda el punto en px de este documento; aquí se busca la zona
 // (`data-edit-zone`) que queda debajo y se pasa a % de su caja.
-const zoneAt = (x: number, y: number) =>
-  (document.elementFromPoint(x, y) as HTMLElement | null)?.closest<HTMLElement>("[data-edit-zone]") ?? null;
+const zoneAt = (x: number, y: number) => {
+  const directa = (document.elementFromPoint(x, y) as HTMLElement | null)?.closest<HTMLElement>("[data-edit-zone]");
+  if (directa) return directa;
+  // En el hueco entre dos módulos (generals.module_gap): el más cercano.
+  let cerca: HTMLElement | null = null;
+  let min = 120;
+  document.querySelectorAll<HTMLElement>("[data-edit-zone]").forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (x < r.left || x > r.right) return;
+    const d = Math.max(r.top - y, y - r.bottom, 0);
+    if (d < min) { min = d; cerca = el; }
+  });
+  return cerca as HTMLElement | null;
+};
 
 const zoneByName = (section: string | null | undefined) =>
   section ? document.querySelector<HTMLElement>(`[data-edit-zone="${section}"]`) : null;
@@ -57,7 +71,10 @@ const clampPct = (v: number) => Math.min(100, Math.max(0, v));
 // se pega ahí. Mismo color que las guías de SectionLayer.
 const SNAP_PX = 8;
 // Caja de la capa de la sección (en la portada, una pantalla).
-const layerBox = (zoneEl: HTMLElement) => (zoneEl.querySelector<HTMLElement>("[data-layer]") ?? zoneEl);
+// Sin elementos, la portada no tiene capa: su caja es la de la pantalla, no la
+// de la zona (que suma su espacio de abajo).
+const layerBox = (zoneEl: HTMLElement) =>
+  (zoneEl.querySelector<HTMLElement>("[data-layer]") ?? zoneEl.querySelector<HTMLElement>("[data-cover-box]") ?? zoneEl);
 
 const snapToCenter = (zoneEl: HTMLElement, x: number, y: number) => {
   const r = layerBox(zoneEl).getBoundingClientRect();
@@ -107,6 +124,9 @@ export default function HostClient({ textures, giftBrands }: Props) {
   // Dibujar a pantalla completa (editor): la pieza a todo su largo; el valor
   // es el alto de una pantalla en px (Invitation `completa`).
   const [completa, setCompleta] = useState<number | null>(null);
+  // Alto de una pantalla a 390 de ancho, mida lo que mida el iframe (editor, Acercar).
+  const [pantalla, setPantalla] = useState<number | null>(null);
+  const [cerca, setCerca] = useState<Cerca | null>(null);
   const [dibujando, setDibujando] = useState<string | null>(null);
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
   // El editor de escritorio muestra su barra de texto al elegir un texto: sin
@@ -140,6 +160,15 @@ export default function HostClient({ textures, giftBrands }: Props) {
     return () => { cancelled = true; };
   }, [lang]);
 
+  // Editor → Acercar: la pieza como tablero (useCerca).
+  useCerca({
+    cerca,
+    pieza: Boolean(pantalla) && !completa,
+    onZoom: (z) => { if (hostOrigin) window.parent?.postMessage({ type: "REMOTE_ZOOM", payload: { z } }, hostOrigin); },
+    onFuera: () => { if (hostOrigin) window.parent?.postMessage({ type: "REMOTE_TABLERO" }, hostOrigin); },
+    onFase: (fase) => { if (hostOrigin) window.parent?.postMessage({ type: "REMOTE_CERCA", payload: { fase } }, hostOrigin); },
+  });
+
   // Handshake inicial
   useEffect(() => {
     ALLOWED_ORIGINS.forEach((origin) => {
@@ -169,6 +198,10 @@ export default function HostClient({ textures, giftBrands }: Props) {
         if (payload.editMovil) document.documentElement.dataset.editMovil = "";
         else delete document.documentElement.dataset.editMovil;
         setCompleta(typeof payload.completa === "number" ? payload.completa : null);
+        setPantalla(typeof payload.pantalla === "number" ? payload.pantalla : null);
+        setCerca((payload.cerca as Cerca) ?? null);
+        if (payload.pantalla) document.documentElement.dataset.pieza = "";
+        else delete document.documentElement.dataset.pieza;
         // Herramienta Dibujar: "pincel" (el editor toma el puntero) o
         // "seleccion" (solo los trazos responden; section-layer.module.css).
         setDibujando(payload.dibujo ? String(payload.dibujo) : null);
@@ -199,7 +232,9 @@ export default function HostClient({ textures, giftBrands }: Props) {
           const zona = pts.map(([x, y]) => zoneAt(x, y)).find(Boolean) ?? null;
           section = zona?.dataset.editZone ?? null;
           if (!zona || !section) return;
-          const nuevo = trazoNuevo(pts, layerBox(zona).getBoundingClientRect(), pincel);
+          const caja = layerBox(zona).getBoundingClientRect();
+          const trazo = trazoNuevo(pts, caja, pincel);
+          const nuevo = { ...trazo, ...guardarEn(zona, section, caja, (trazo.y / 100) * caja.height) };
           id = nuevo.id;
           cambios[section] = [...(decor[section] ?? []), nuevo];
         }
@@ -252,7 +287,7 @@ export default function HostClient({ textures, giftBrands }: Props) {
           ...(payload.item as LayerItem),
           id: `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
           x: clampPct(x),
-          y: clampPct(y),
+          ...guardarEn(zoneEl, section, r, (clampPct(y) / 100) * r.height),
         };
         const list = [...(invitationRef.current?.decorations?.[section] ?? []), item];
         // Se pinta ya; el editor guarda y regresa HOST_PROPS con lo mismo.
@@ -264,6 +299,10 @@ export default function HostClient({ textures, giftBrands }: Props) {
       // Capas del editor: elegir un elemento suelto desde el panel.
       if (type === "HOST_LAYER_SELECT" && payload?.section && payload?.id) {
         window.dispatchEvent(new CustomEvent("iattend-layer-select", { detail: { section: payload.section, id: payload.id, scroll: true } }));
+      }
+      // Recortar la foto elegida ({ id } o null): SectionLayer.
+      if (type === "HOST_RECORTE") {
+        window.dispatchEvent(new CustomEvent("iattend-layer-recorte", { detail: { id: payload?.id ?? null } }));
       }
       if (type === "HOST_SCROLL_TO" && payload?.section) {
         setScrollToSection(payload.section as string);
@@ -324,6 +363,24 @@ export default function HostClient({ textures, giftBrands }: Props) {
     return () => document.removeEventListener("pointerdown", onDown, true);
   }, [editMode, hostOrigin]);
 
+  // Elementos de antes que SectionLayer pasó a la posición exacta al abrir la
+  // invitación en el editor: se guardan con lo siguiente que se publique.
+  useEffect(() => {
+    if (!editMode || !hostOrigin) return;
+    const onExacta = (e: Event) => {
+      const { section, items } = (e as CustomEvent<{ section: string; items: LayerItem[] }>).detail;
+      const cambios = items.map(({ id, y, u, anc }) => ({ id, y, u, anc: anc ?? null }));
+      const porId = new Map(cambios.map((c) => [c.id, c]));
+      setInvitation((prev) => (prev ? {
+        ...prev,
+        decorations: { ...(prev.decorations ?? {}), [section]: (prev.decorations?.[section] ?? []).map((it) => (porId.has(it.id) ? { ...it, ...porId.get(it.id) } : it)) },
+      } : prev));
+      window.parent?.postMessage({ type: "REMOTE_LAYERS_EXACTA", payload: { section, items: cambios } }, hostOrigin);
+    };
+    window.addEventListener("iattend-layer-exacta", onExacta);
+    return () => window.removeEventListener("iattend-layer-exacta", onExacta);
+  }, [editMode, hostOrigin]);
+
   // Elemento suelto elegido (SectionLayer): el editor muestra su barra de
   // propiedades (color, borde, esquinas, voltear, transparencia) y los cambia
   // directo en invitation.decorations. Un "nada elegido" de otra sección no
@@ -338,8 +395,16 @@ export default function HostClient({ textures, giftBrands }: Props) {
       else return;
       window.parent?.postMessage({ type: "REMOTE_LAYER_SELECT", payload: current }, hostOrigin);
     };
+    // Entró o salió de recortar desde la pieza (doble clic, Esc).
+    const onRecorte = (e: Event) => {
+      window.parent?.postMessage({ type: "REMOTE_RECORTE", payload: (e as CustomEvent).detail }, hostOrigin);
+    };
     window.addEventListener("iattend-layer-selection", onSelection);
-    return () => window.removeEventListener("iattend-layer-selection", onSelection);
+    window.addEventListener("iattend-layer-recorte-pieza", onRecorte);
+    return () => {
+      window.removeEventListener("iattend-layer-selection", onSelection);
+      window.removeEventListener("iattend-layer-recorte-pieza", onRecorte);
+    };
   }, [editMode, hostOrigin]);
 
   // Texto de un bloque elegido (EditableText): el editor abre su barra de
@@ -385,6 +450,19 @@ export default function HostClient({ textures, giftBrands }: Props) {
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
   }, [editMode, hostOrigin]);
+
+  // ⌘S / Ctrl+S con el foco en la pieza (también escribiendo o en vivo): guarda
+  // el editor, no el navegador.
+  useEffect(() => {
+    if (!hostOrigin) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key?.toLowerCase() !== "s") return;
+      e.preventDefault();
+      if (!e.repeat) window.parent?.postMessage({ type: "REMOTE_GUARDAR" }, hostOrigin);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [hostOrigin]);
 
   // ⌘C / ⌘X / ⌘V de los elementos sueltos con el foco en la pieza: el editor
   // lleva el portapapeles (iattend-vite useElementClipboard) y pega en el
@@ -534,6 +612,7 @@ export default function HostClient({ textures, giftBrands }: Props) {
         onClearField={handleClearField}
         vistaConfirmada={vistaConfirmada}
         completa={completa}
+        pantalla={pantalla}
         dibujando={dibujando}
         {...(plan ? { plan } : {})}
       />

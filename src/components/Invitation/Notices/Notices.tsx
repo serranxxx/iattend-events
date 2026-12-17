@@ -7,19 +7,21 @@ import { useIsSplitLayout } from "../layout/InvitationLayout";
 import { WebSection } from "../layout/WebSection";
 import web from "../layout/web-section.module.css";
 import { EditableText } from "../EditableText";
+import { letreros } from "@/helpers/letreros";
 import { useEditableList } from "../useEditableList";
 import { NOTICE_STYLE_IDS, NoticeStyleId, StyledNotices } from "./NoticeStyles";
 
 type NoticesProps = {
   dev: boolean;
   invitation: NewInvitation;
+  lang?: string | null;
   // Modo edición (ver Invitation.tsx): los textos se escriben directo encima.
   editMode?: boolean;
   onFieldChange?: (_path: string, _value: unknown) => void;
   onFieldTool?: (_field: string, _rect: { x: number; y: number; w: number; h: number }, _section?: string) => void;
 };
 
-export const Notices = forwardRef<HTMLDivElement, NoticesProps>(function Notices({ dev: _dev, invitation, editMode = false, onFieldChange, onFieldTool: _onFieldTool }, ref) {
+export const Notices = forwardRef<HTMLDivElement, NoticesProps>(function Notices({ dev: _dev, invitation, lang, editMode = false, onFieldChange, onFieldTool: _onFieldTool }, ref) {
   const content = invitation.notices;
   const generals = invitation.generals;
 
@@ -75,6 +77,7 @@ export const Notices = forwardRef<HTMLDivElement, NoticesProps>(function Notices
   const noticeText = (index: number, style: React.CSSProperties) => (
     <EditableText
       path={`notices.notices.${index}`}
+      placeholder="Aviso"
       value={notices[index] ?? ""}
       editMode={editMode}
       onFieldChange={onFieldChange}
@@ -162,6 +165,7 @@ export const Notices = forwardRef<HTMLDivElement, NoticesProps>(function Notices
             <FadeLeft>
               <EditableText
                 path="notices.title"
+                placeholder="Título"
                 value={content.title ?? ""}
                 editMode={editMode}
                 onFieldChange={onFieldChange}
@@ -186,6 +190,18 @@ export const Notices = forwardRef<HTMLDivElement, NoticesProps>(function Notices
                   serif={title.font ?? body.font ?? "Poppins"}
                   names={invitation.cover?.title?.text?.value ?? ""}
                   editMode={editMode}
+                  lang={lang}
+                  guide={(style) => (
+                    <EditableText
+                      path="notices.guide_label"
+                      // Vacío = el de siempre, en el idioma de la invitación.
+                      value={editMode ? content.guide_label ?? letreros(lang).guia : content.guide_label?.trim() || letreros(lang).guia}
+                      editMode={editMode}
+                      onFieldChange={onFieldChange}
+                      placeholder={letreros(lang).guia}
+                      style={style}
+                    />
+                  )}
                   listRef={list.listRef}
                   row={(i, style) => list.rowProps(i, style ?? {})}
                   text={noticeText}
@@ -200,6 +216,7 @@ export const Notices = forwardRef<HTMLDivElement, NoticesProps>(function Notices
                   <FadeLeft>
                     <EditableText
                       path={`notices.notices.${index}`}
+      placeholder="Aviso"
                       value={item ?? ""}
                       editMode={editMode}
                       onFieldChange={onFieldChange}
@@ -248,10 +265,12 @@ export const Notices = forwardRef<HTMLDivElement, NoticesProps>(function Notices
             )}
 
             {editMode && (
+              <div className="edit_extra" data-gap>
               <button type="button" className="edit_glass_btn" data-edit-hit onClick={(e) => { e.stopPropagation(); list.add(); }}>
                 <Plus size={15} />
                 Agregar aviso
               </button>
+              </div>
             )}
           </div>
           )}

@@ -59,6 +59,7 @@ export function ModuleSeparator({ separator, generals, inverted, editMode = fals
     <div
       className={hasSeparator ? "edit_separator" : "edit_separator edit_separator--empty"}
       data-edit-hit
+      style={hasSeparator ? undefined : { width: "auto", minHeight: 0, height: 26, flex: "none", margin: 0, padding: "0 12px", borderRadius: 99, background: "rgba(255, 255, 255, 0.72)" }}
       onClick={(e) => {
         e.stopPropagation();
         const r = e.currentTarget.getBoundingClientRect();

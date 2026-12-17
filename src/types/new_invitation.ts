@@ -344,6 +344,8 @@ export interface NoticesSection {
   // el apilado de siempre.
   style?: string | null;
   notices: string[];
+  // Letrero del estilo "Guía del invitado" (R7); vacío = el de siempre.
+  guide_label?: string | null;
   dynamic_separator: DynamicSeparator;
   dynamic_background: DynamicBackground;
 }
@@ -381,6 +383,8 @@ export interface Generals {
   separator: number;
   positions: number[];
   texture: number | null;
+  // Espacio entre módulos en px de la pieza de 390 (0–160; sin valor, 44).
+  module_gap?: number | null;
   languages?: string[];
   disabledLanguages?: string[];
 }
@@ -405,6 +409,11 @@ export type LayerItemKind = "sticker" | "icon" | "text" | "line" | "separator" |
 export interface LayerItem {
   id: string;
   kind: LayerItemKind;
+  // Posición exacta (helpers/posicionElemento.ts): "w" = `y` es % del ANCHO de
+  // la sección desde su orilla de arriba; en la portada, desde `anc`. Sin `u`,
+  // elemento de antes: `y` es % del alto.
+  u?: "w" | null;
+  anc?: "top" | "center" | "bottom" | null;
   url?: string; // sticker (imagen) o botón (a dónde lleva)
   // botón: "copiar" = copia `copiar` al portapapeles en lugar de navegar;
   // sin acción, es un link (`url`).
@@ -436,7 +445,9 @@ export interface LayerItem {
   locked?: boolean | null; // bloqueado: no se mueve ni se escala
   flipX?: boolean | null;
   flipY?: boolean | null;
-  radius?: number | null; // esquinas de cuadrado / rectángulo, px a 390 de ancho (999 = píldora)
+  // sticker: foto recortada (helpers/recorte.ts). null = completa.
+  crop?: { ar: number; z: number; x: number; y: number } | null;
+  radius?: number | null; // esquinas de cuadrado / rectángulo / sticker, px a 390 de ancho (999 = píldora)
   hidden?: boolean | null; // oculto con el ojo del panel Capas: guardado, sin pintarse
   // Botón con link (invitación en PDF, herramienta Botones del editor): `text`
   // es su texto, `url` a dónde lleva; `bg` fondo, `color` texto, `stroke` /

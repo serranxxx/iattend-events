@@ -70,6 +70,7 @@ export const Greeting = forwardRef<HTMLDivElement, GreetingProps>(function Greet
       onFieldChange={onFieldChange}
       multiline
       render={renderTextWithStrong}
+      placeholder="Título"
       className="g_module_title"
       style={{
         display: "block", whiteSpace: "pre-line", textAlign: "center",
@@ -87,6 +88,7 @@ export const Greeting = forwardRef<HTMLDivElement, GreetingProps>(function Greet
       onFieldChange={onFieldChange}
       multiline
       render={renderTextWithStrong}
+      placeholder="Descripción"
       className="g_module_regular_text"
       style={{
         display: "block", whiteSpace: "pre-line", textAlign: "center",
@@ -161,11 +163,11 @@ export const Greeting = forwardRef<HTMLDivElement, GreetingProps>(function Greet
             borderRadius: content?.dynamic_background?.border_radius,
             width: hasModuleBg(content?.dynamic_background) ? `${content?.dynamic_background?.width}%` : '100%',
             boxShadow: hasModuleBg(content?.dynamic_background) ? content?.dynamic_background?.shadow ? '0px 0px 12px rgba(0,0,0,0.4)' : '0px 0px 0px rgba(0,0,0,0)' : '0px 0px 0px rgba(0,0,0,0)',
-            padding: hasContent ? undefined : 0,
+            padding: hasContent || editMode ? undefined : 0,
           }}>
           <ModuleBackdrop bg={content?.dynamic_background} />
 
-          {hasContent && (
+          {(hasContent || editMode) && (
             <div
               className="g_module_info_container"
               style={{
@@ -200,6 +202,7 @@ export const Greeting = forwardRef<HTMLDivElement, GreetingProps>(function Greet
                   onFieldChange={onFieldChange}
                   multiline
                   render={renderTextWithStrong}
+                  placeholder="Título"
                   className="g_module_title"
                   style={{
                     display: "inline-block", whiteSpace: "pre-line",
@@ -218,6 +221,7 @@ export const Greeting = forwardRef<HTMLDivElement, GreetingProps>(function Greet
                   onFieldChange={onFieldChange}
                   multiline
                   render={renderTextWithStrong}
+                  placeholder="Descripción"
                   className="g_module_regular_text"
                   style={{
                     display: "inline-block", whiteSpace: "pre-line",

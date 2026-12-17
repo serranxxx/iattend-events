@@ -1,6 +1,7 @@
 import { InvitationUIBundle, NewInvitation } from "@/types/new_invitation";
 import { ELEMENTOS_SOBRE_TEXTURA, ModuleBackdrop, hasModuleBg, moduleBoxExtras } from "../ModuleBackdrop";
 import React, { forwardRef } from "react";
+import { EditableText } from "../EditableText";
 import styles from "./itinerary.module.css";
 import Card from "./Card/Card";
 import OpenCard from "./OpenCard/OpenCard";
@@ -51,6 +52,17 @@ export const Itinerary = forwardRef<HTMLDivElement, quoteProps>(function Greetin
     color: invitation?.generals.fonts.titles?.color === '#000000' ? accent : (invitation?.generals.fonts.titles?.color ?? accent)
   }
 
+  const renderTextWithStrong = (text: string) => {
+    const parts = text.split(/(\*[^*]+\*)/g);
+
+    return parts.map((part, index) => {
+      if (part.startsWith("*") && part.endsWith("*")) {
+        return <strong key={index}>{part.slice(1, -1)}</strong>;
+      }
+      return <span key={index}>{part}</span>;
+    });
+  };
+
   // useEffect(() => {
   //   AOS.init({
   //     duration: 900,       // duración de las animaciones (en ms)
@@ -91,7 +103,7 @@ export const Itinerary = forwardRef<HTMLDivElement, quoteProps>(function Greetin
                     fontFamily: title.font ?? "Poppins", fontWeight: title.weight, opacity: title.opacity,
                   }}
                 >
-                  {content.title}
+                  {renderTextWithStrong(content.title ?? "")}
                 </span>
               }
             />
@@ -124,8 +136,14 @@ export const Itinerary = forwardRef<HTMLDivElement, quoteProps>(function Greetin
 
           {(hasContent || editMode) && (
           <div className="g_module_info_container" style={{ position: "relative" }}>
-            <span
-              // data-aos={!dev && generals.texture == null ? "fade-right" : undefined}
+            <EditableText
+              path="itinerary.title"
+              value={content.title ?? ""}
+              editMode={editMode}
+              onFieldChange={onFieldChange}
+              multiline
+              render={renderTextWithStrong}
+              placeholder="Título"
               className="g_module_title"
               style={{
                 color: content?.dynamic_background?.active ? (content.inverted ? primary : title.color) : title.color,
@@ -133,9 +151,7 @@ export const Itinerary = forwardRef<HTMLDivElement, quoteProps>(function Greetin
                 fontFamily: title.font ?? "Poppins",
                 fontSize: title.size, fontWeight: title.weight, opacity: title.opacity
               }}
-            >
-              {content.title}
-            </span>
+            />
             <div
               // data-aos={!dev && generals.texture == null ? "fade-right" : undefined}
               className={styles.itinerary_cards_container}

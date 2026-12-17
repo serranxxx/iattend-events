@@ -6,8 +6,7 @@ import WeatherWidget from "../WeatherApi/WeatherWidget";
 import { getEventDateOnly } from "@/helpers/functions";
 import { ImagePlus, Plus, Star } from "lucide-react";
 import { TimePicker } from "antd";
-import dayjs from "dayjs";
-import customParseFormat from "dayjs/plugin/customParseFormat";
+import { parseTime } from "../momentTime";
 import { EditableText } from "../../EditableText";
 import { useEditableList } from "../../useEditableList";
 import type { MomentItem } from "@/types/new_invitation";
@@ -25,16 +24,6 @@ type CardProps = {
   onFieldChange?: (_path: string, _value: unknown) => void;
   onFieldTool?: (_field: string, _rect: { x: number; y: number; w: number; h: number }, _section?: string) => void;
 };
-
-dayjs.extend(customParseFormat);
-
-// La hora se guarda como "4:00 pm" (igual que el panel de Itinerario).
-const parseTime = (value: string | null | undefined) => {
-  if (!value) return null;
-  const d = dayjs(value.trim(), ["h:mm a", "h:mm A", "HH:mm"], true);
-  return d.isValid() ? d : null;
-};
-
 
 export default function OpenCard({ invitation, dev, item, editMode = false, index = 0, onFieldChange, onFieldTool }: CardProps) {
   const content = invitation.itinerary;

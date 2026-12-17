@@ -158,15 +158,15 @@
 
 /* Pantalla ancha y horizontal (misma regla que el layout: el iPad vertical se ve como celular). */
 @media (min-width: 768px) and (orientation: landscape) {
-    .qt_image_cnt {
+    .qt_image_cnt:not([data-lienzo] *) {
         max-width: 950px !important;
         height: 650px !important;
         border-radius: 12px !important;
         overflow: hidden;
     }
 
-    .textures_background,
-    .background_image_quote_container {
+    .textures_background:not([data-lienzo] *),
+    .background_image_quote_container:not([data-lienzo] *) {
         border-radius: 16px;
         
     }
@@ -185,7 +185,8 @@
   /* Dentro del marco de la zona (que va 6px adentro): sin esto el recuadro
      punteado se salía por los lados y por abajo. */
   width: calc(100% - 40px);
-  margin: 4px auto 16px;
+  /* Sin margen: el espacio entre módulos es el que ve el invitado. */
+  margin: 0 auto;
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -226,8 +227,17 @@
   outline: 2px dashed transparent;
   outline-offset: 8px;
   cursor: pointer;
-  touch-action: none;
+  /* Con el dedo, deslizar es scroll; solo lo elegido se arrastra (helpers/toque.ts). */
+  touch-action: manipulation;
   transition: outline-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* El campo de texto de adentro también: Safari no le pasa el del renglón y
+   arrastrar desde el texto hacía scroll. */
+.edit_row[data-selected],
+.edit_row[data-selected] *,
+.edit_block[data-selected] * {
+  touch-action: none;
 }
 
 .edit_row:hover {
@@ -329,6 +339,33 @@
   background: rgba(255, 255, 255, 0.92);
 }
 
+/* "+ Agregar…" al pie de un módulo: flota en el espacio entre bloques sin
+   ocupar alto, así el módulo mide lo mismo al editar que en la invitación y
+   los elementos sueltos no se recorren. data-gap: dentro de un contenedor
+   con gap de 24px. */
+.edit_extra {
+  width: 100%;
+  height: 0;
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+}
+
+.edit_extra[data-gap] {
+  margin-top: -24px;
+}
+
+.edit_extra > .edit_glass_btn,
+.edit_extra > span > .edit_glass_btn {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
 /* ── Bloque de texto que se acomoda en cuadrantes (cita) ──
    Mismo aspecto que el título de la portada (cover.module.css: editBlock,
    editGrid, editCell, fieldTool). */
@@ -338,12 +375,13 @@
   outline-offset: 8px;
   border-radius: 12px;
   cursor: grab;
-  touch-action: none;
+  touch-action: manipulation;
   z-index: 2;
   transition: outline-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .edit_block[data-selected] {
+  touch-action: none;
   outline-style: solid;
   outline-color: #CDBEF7;
   box-shadow: 0 0 0 12px rgba(205, 190, 247, 0.22);
@@ -777,7 +815,8 @@
 .edit_color_add {
   width: 40px;
   height: 40px;
-  margin-left: 8px;
+  /* Sin ocupar ancho: los colores quedan centrados igual que publicados. */
+  margin: 0 -48px 0 8px;
   padding: 0;
   border-radius: 99px;
   border: 2px dashed rgba(255, 255, 255, 0.8);
@@ -1083,4 +1122,76 @@ html[data-edit-movil] .edit_center_btn {
 html[data-edit-movil] .edit_center_btn svg {
   width: 18px;
   height: 18px;
+}
+
+/* Editor → Acercar: Safari dibuja a tamaño normal (borroso) todo lo que queda
+   encima de una capa con desenfoque. Mientras se ve de cerca se apagan, menos
+   el de la foto de la portada / la Cita, que es parte del diseño. */
+html[data-cerca] [data-lienzo] *:not([data-blur-foto]) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  will-change: auto !important;
+}
+
+/* La pieza es el tablero del editor (app/host/useCerca.ts): fondo transparente
+   y la invitación como una hoja de --hoja px que se recorre a cualquier lado.
+   --aire-*: lo que tapan la barra, Capas y la pastilla. */
+html[data-cerca],
+html[data-cerca] body,
+html[data-cerca] [data-tablero],
+html[data-cerca] [data-pagina] {
+  background: transparent !important;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
+}
+
+html[data-cerca] [data-tablero] {
+  overflow: auto !important;
+  padding: 0 !important;
+}
+
+html[data-cerca] [data-tablero] > [data-hoja] {
+  width: var(--hoja);
+  margin: var(--aire-t) auto var(--aire-b);
+  border-radius: 36px;
+  box-shadow: 0 24px 60px rgba(12, 23, 27, 0.28), 0 2px 8px rgba(12, 23, 27, 0.12);
+}
+
+/* Los lados: centrada en lo libre y, si no cabe, con su aire al final. */
+html[data-cerca] [data-tablero] > [data-hoja] {
+  left: max((var(--aire-l) - var(--aire-r)) / 2, var(--aire-l) - max(0px, (100vw - var(--hoja)) / 2));
+}
+
+html[data-cerca] [data-tablero] > [data-hoja]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 100%;
+  width: var(--aire-r);
+  height: 1px;
+}
+
+html[data-cerca] [data-tablero] > [data-hoja] > [data-lienzo] {
+  border-radius: calc(36px / var(--k));
+  overflow: hidden;
+}
+
+html[data-cerca] [data-pagina] {
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 100%;
+  padding: var(--aire-t) var(--aire-r) var(--aire-b) var(--aire-l);
+}
+
+html[data-cerca] [data-pagina] > [data-hoja] {
+  width: var(--hoja);
+  margin: 0 auto;
+  border-radius: 36px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(12, 23, 27, 0.28), 0 2px 8px rgba(12, 23, 27, 0.12);
+}
+
+/* Lo que flota abajo se quita: ahí va la pastilla de zoom del editor. */
+html[data-cerca] [data-flotante] {
+  display: none;
 }

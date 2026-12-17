@@ -366,7 +366,7 @@ export function StyledDestinations({ styleId, invitation, ui, cards, editMode = 
 }
 
 export const AddPlaceButton = ({ onAdd }: { onAdd: () => void }) => (
-  <div style={{ display: "flex", justifyContent: "center", paddingTop: 12 }}>
+  <div className="edit_extra">
     <button type="button" className="edit_glass_btn" data-edit-hit onClick={(e) => { e.stopPropagation(); onAdd(); }}><Plus size={14} /> Lugar</button>
   </div>
 );

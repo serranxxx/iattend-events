@@ -70,6 +70,7 @@ export const People = forwardRef<HTMLDivElement, peopleProps>(function Greeting(
   const personText = (field: "title" | "description", index: number, style: React.CSSProperties) => (
     <EditableText
       path={`people.personas.${index}.${field}`}
+      placeholder={field === "title" ? "Rol" : "Nombre"}
       value={personas[index]?.[field] ?? ""}
       editMode={editMode}
       onFieldChange={onFieldChange}
@@ -173,6 +174,7 @@ export const People = forwardRef<HTMLDivElement, peopleProps>(function Greeting(
           <div className="g_module_info_container">
             <EditableText
               path="people.title"
+              placeholder="Título"
               value={content.title ?? ""}
               editMode={editMode}
               onFieldChange={onFieldChange}
@@ -228,6 +230,7 @@ export const People = forwardRef<HTMLDivElement, peopleProps>(function Greeting(
                     >
                       <EditableText
                         path={`people.personas.${index}.title`}
+                        placeholder="Rol"
                         value={persona.title ?? ""}
                         editMode={editMode}
                         onFieldChange={onFieldChange}
@@ -242,6 +245,7 @@ export const People = forwardRef<HTMLDivElement, peopleProps>(function Greeting(
 
                       <EditableText
                         path={`people.personas.${index}.description`}
+                        placeholder="Nombre"
                         value={persona.description ?? ""}
                         editMode={editMode}
                         onFieldChange={onFieldChange}
@@ -273,10 +277,12 @@ export const People = forwardRef<HTMLDivElement, peopleProps>(function Greeting(
             )}
 
             {editMode && (
+              <div className="edit_extra" data-gap>
               <button type="button" className="edit_glass_btn" data-edit-hit onClick={(e) => { e.stopPropagation(); list.add(); }}>
                 <Plus size={15} />
                 Agregar persona
               </button>
+              </div>
             )}
           </div>
           )}

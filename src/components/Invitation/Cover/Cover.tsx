@@ -1,5 +1,6 @@
 "use client";
 
+import { esDedo } from "@/helpers/toque";
 import { lighter } from "@/helpers/functions";
 import { useIsLargeScreen } from "../layout/InvitationLayout";
 import { fontExtras } from "../fontExtras";
@@ -15,6 +16,8 @@ import { Type, ImagePlus, Plus } from "lucide-react";
 
 // Alto del "+ Cuenta regresiva" en el editor: botón (~44px) y 12px arriba y abajo.
 const DATE_ADD_SPACE = 68;
+// Línea de la portada que sigue el título en cada fila (posicionElemento.ts).
+const ANCLAS = ["top", "center", "bottom"] as const;
 
 type CoverProps = {
   dev: boolean;
@@ -34,6 +37,9 @@ type CoverProps = {
   // llega hasta abajo de la pantalla, detrás de su barra. Título y contador se
   // acomodan solo en la parte visible (100dvh) para que la barra no los tape.
   bleed?: boolean;
+  // Dentro del lienzo de 390 (layout/Lienzo): alto de la caja de la portada.
+  // Su `--alto-pantalla` es lo visible, donde van el texto y los elementos.
+  altoCaja?: string;
   // Modo edición (ver Invitation.tsx): el título se escribe directo encima y
   // se arrastra; título y fecha se tocan para abrir su control en el editor.
   editMode?: boolean;
@@ -67,7 +73,7 @@ const toArray = (src: string | string[] | null | undefined): string[] => {
 };
 
 export const Cover = forwardRef<HTMLDivElement, CoverProps>(function Cover(
-  { ui, lang, dev, invitation, height: _height, validated = true, variant = "full", topSlot, reserveDock = false, bleed = false, editMode = false, textBar = false, onFieldChange, onSelectField, onFieldTool },
+  { ui, lang, dev, invitation, height: _height, validated = true, variant = "full", topSlot, reserveDock = false, bleed = false, altoCaja, editMode = false, textBar = false, onFieldChange, onSelectField, onFieldTool },
   ref
 ) {
   const cover = invitation?.cover;
@@ -86,7 +92,7 @@ export const Cover = forwardRef<HTMLDivElement, CoverProps>(function Cover(
   const [hoverSlot, setHoverSlot] = useState<number | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const slotsRef = useRef<HTMLDivElement>(null);
-  const press = useRef<{ x: number; y: number; kind: Block; moved: boolean } | null>(null);
+  const press = useRef<{ x: number; y: number; kind: Block; moved: boolean; soloToque: boolean } | null>(null);
   // Copia del elegido para los listeners del documento (closures viejas).
   const selectedRef = useRef<Block | null>(null);
   selectedRef.current = selectedField;
@@ -146,8 +152,10 @@ export const Cover = forwardRef<HTMLDivElement, CoverProps>(function Cover(
     (document.activeElement as HTMLElement | null)?.blur?.();
     e.preventDefault(); // sin esto el toque enfoca el texto y arranca una selección
     e.stopPropagation();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    press.current = { x: e.clientX, y: e.clientY, kind, moved: false };
+    // Con el dedo, un bloque sin elegir no se arrastra: deslizar es scroll.
+    const soloToque = esDedo(e) && selectedField !== kind;
+    if (!soloToque) e.currentTarget.setPointerCapture(e.pointerId);
+    press.current = { x: e.clientX, y: e.clientY, kind, moved: false, soloToque };
   };
 
   const onBlockMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -155,6 +163,7 @@ export const Cover = forwardRef<HTMLDivElement, CoverProps>(function Cover(
     if (!p) return;
     if (!p.moved) {
       if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 6) return;
+      if (p.soloToque) { press.current = null; return; }
       p.moved = true;
       setSelectedField(p.kind);
       setDragKind(p.kind);
@@ -166,6 +175,14 @@ export const Cover = forwardRef<HTMLDivElement, CoverProps>(function Cover(
       const box = slotsRef.current?.getBoundingClientRect();
       if (box) setHoverSlot(slotFromPointer(e.clientY, box));
     }
+  };
+
+  // El navegador tomó el gesto (scroll): no es un toque.
+  const onBlockCancel = () => {
+    press.current = null;
+    setDragKind(null);
+    setHoverCell(null);
+    setHoverSlot(null);
   };
 
   const onBlockUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -279,7 +296,7 @@ export const Cover = forwardRef<HTMLDivElement, CoverProps>(function Cover(
             style={{ background: shadowBackground(cover.image.shadow_settings, generals?.colors.primary ?? "#FFFFFF") }}
           />
         ) : (
-          cover?.image.blur && <div className={styles.blur_cover} style={blurStyle(cover.image.blur_settings)} />
+          cover?.image.blur && <div data-blur-foto="" className={styles.blur_cover} style={blurStyle(cover.image.blur_settings)} />
         )}
 
         {isCarousel && (
@@ -330,7 +347,7 @@ export const Cover = forwardRef<HTMLDivElement, CoverProps>(function Cover(
   }
 
   return (
-    <div ref={ref} className={styles.module_cover_container} style={{ position: "relative", zIndex: 10, ...(bleed ? { height: "110vmax" } : {}) }}>
+    <div ref={ref} className={styles.module_cover_container} style={{ position: "relative", zIndex: 10, ...(altoCaja ? { height: altoCaja } : bleed ? { height: "110vmax" } : {}) }}>
       <div
         className={!dev ? styles.cover_container : styles.cover_container_dev}
         data-cover-box
@@ -343,6 +360,9 @@ export const Cover = forwardRef<HTMLDivElement, CoverProps>(function Cover(
             style={{
               top: "0px",
               left: "0px",
+              // Todo el ancho del lienzo, lados incluidos: con --vw (390) la foto
+              // quedaba en una franja al centro en iPad vertical.
+              minWidth: "calc(100 * var(--vw-total, 1vw))",
               transform: `scale(${cover?.image.zoom ?? 1})`,
               position: "relative",
             }}
@@ -380,7 +400,7 @@ export const Cover = forwardRef<HTMLDivElement, CoverProps>(function Cover(
             }}
           />
         ) : (
-          cover?.image.blur && <div className={styles.blur_cover} style={blurStyle(cover.image.blur_settings)} />
+          cover?.image.blur && <div data-blur-foto="" className={styles.blur_cover} style={blurStyle(cover.image.blur_settings)} />
         )}
 
         {/* "Cambiar fondo" en el modo edición: va dentro de la portada, así se
@@ -410,7 +430,7 @@ export const Cover = forwardRef<HTMLDivElement, CoverProps>(function Cover(
         {/* ── Title + countdown ── */}
         <div
           className={styles.background_cover}
-          style={{ flexDirection: cover?.title.position.column_reverse ?? "column", ...(bleed ? { height: "100dvh" } : {}) }}
+          style={{ flexDirection: cover?.title.position.column_reverse ?? "column", ...(bleed || altoCaja ? { height: "var(--alto-pantalla, 100dvh)" } : {}) }}
         >
           {/* Ranuras de la fecha (arriba / abajo del título), con la fecha elegida. */}
           {editMode && selectedField === "date" && cover?.date.active && (
@@ -463,12 +483,13 @@ export const Cover = forwardRef<HTMLDivElement, CoverProps>(function Cover(
               className={`${styles.titleBlock} ${editMode ? styles.editBlock : ""}`}
               data-edit-hit={editMode || undefined}
               data-edit-sub="title"
+              data-ancla={ANCLAS[currentCell.row]}
               data-selected={selectedField === "title" || undefined}
               data-dragging={dragKind === "title" || undefined}
               onPointerDown={editMode ? onBlockDown("title") : undefined}
               onPointerMove={editMode ? onBlockMove : undefined}
               onPointerUp={editMode ? onBlockUp : undefined}
-              onPointerCancel={editMode ? onBlockUp : undefined}
+              onPointerCancel={editMode ? onBlockCancel : undefined}
               onClick={editMode ? (e) => e.stopPropagation() : undefined}
               onDragStart={editMode ? (e) => e.preventDefault() : undefined}
             >
@@ -499,7 +520,7 @@ export const Cover = forwardRef<HTMLDivElement, CoverProps>(function Cover(
                 color: cover?.title.text.color ?? lighter(generals?.colors.accent ?? "#000000", 0.6) ?? "#FFFFFF",
                 width: "100%",
                 textAlign: cover?.title.position.align_x,
-                fontSize: `${(cover?.title.text.size ?? 0) + (isLargeScreen ? 30 : 0)}px`,
+                fontSize: `${(cover?.title.text.size ?? 0) + (isLargeScreen && !altoCaja ? 30 : 0)}px`,
                 wordBreak: "break-word",
                 opacity: cover?.title.text.opacity,
                 fontFamily: cover?.title.text.typeFace,
@@ -516,7 +537,7 @@ export const Cover = forwardRef<HTMLDivElement, CoverProps>(function Cover(
           {/* Fecha oculta: en el editor queda un "+ Cuenta regresiva" (como
               el de los separadores) que la vuelve a prender. */}
           {editMode && !cover?.date.active && (
-            <div className={styles.dateAdd} style={{ height: DATE_ADD_SPACE, flex: "0 0 auto" }}>
+            <div className={styles.dateAdd} data-arriba={currentCell.row === 2 || undefined} style={{ height: DATE_ADD_SPACE }}>
               <button
                 type="button"
                 className="edit_separator edit_separator--empty"
@@ -539,7 +560,9 @@ export const Cover = forwardRef<HTMLDivElement, CoverProps>(function Cover(
                 // que antes. Los del catálogo crecen lo necesario, con aire
                 // entre el título y la fecha.
                 flex: "0 0 auto",
-                minHeight: tallDate ? 0 : "25%",
+                // 180px = ese 25% en la pieza del editor: fijo, la distancia del
+                // título a los elementos junto a él no cambia con la pantalla.
+                minHeight: tallDate ? 0 : altoCaja || editMode ? "180px" : "25%",
                 marginTop: tallDate ? "20px" : "10px",
                 // Poco aire extra: la portada ya trae su padding de 30px.
                 ...(tallDate ? { padding: dateOnTop ? "16px 0 0" : "0 0 16px", boxSizing: "border-box" as const } : {}),
@@ -554,6 +577,7 @@ export const Cover = forwardRef<HTMLDivElement, CoverProps>(function Cover(
                 className={editMode ? styles.editBlock : undefined}
                 data-edit-hit={editMode || undefined}
                 data-edit-sub="date"
+                data-ancla={dateOnTop ? "top" : "bottom"}
                 // Los estilos del catálogo ocupan todo el ancho (hasta el
                 // margen de la portada), no solo el de su contenido.
                 style={tallDate ? { width: "100%" } : undefined}
@@ -562,7 +586,7 @@ export const Cover = forwardRef<HTMLDivElement, CoverProps>(function Cover(
                 onPointerDown={editMode ? onBlockDown("date") : undefined}
                 onPointerMove={editMode ? onBlockMove : undefined}
                 onPointerUp={editMode ? onBlockUp : undefined}
-                onPointerCancel={editMode ? onBlockUp : undefined}
+                onPointerCancel={editMode ? onBlockCancel : undefined}
                 onClick={editMode ? (e) => e.stopPropagation() : undefined}
                 onDragStart={editMode ? (e) => e.preventDefault() : undefined}
               >
