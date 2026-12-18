@@ -47,6 +47,14 @@
   z-index: 50;
 }
 
+/* Fotos con "Combinar con el fondo": sin z-index (no aísla); cada una lleva el suyo. */
+.clipMezcla {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
 .clipBack {
   z-index: 0;
 }

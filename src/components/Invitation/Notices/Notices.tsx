@@ -159,7 +159,7 @@ export const Notices = forwardRef<HTMLDivElement, NoticesProps>(function Notices
             boxShadow: hasModuleBg(content?.dynamic_background) ? content.dynamic_background.shadow ? '0px 0px 12px rgba(0,0,0,0.4)' : '0px 0px 0px rgba(0,0,0,0)' : '0px 0px 0px rgba(0,0,0,0)',
             padding: hasContent ? undefined : 0,
           }}>
-          <ModuleBackdrop bg={content?.dynamic_background} />
+          <ModuleBackdrop bg={content?.dynamic_background} path="notices.dynamic_background.frames" />
           {(hasContent || editMode) && (
           <div className="g_module_info_container">
             <FadeLeft>

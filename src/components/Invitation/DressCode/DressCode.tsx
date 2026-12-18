@@ -1,5 +1,6 @@
 "use client";
 
+import { attrsEncuadre, encuadreDe, estiloEncuadre } from "@/helpers/encuadre";
 import { InvitationUIBundle, NewInvitation, dressLinkUrl } from "@/types/new_invitation";
 import { ELEMENTOS_SOBRE_TEXTURA, ModuleBackdrop, hasModuleBg, moduleBoxExtras } from "../ModuleBackdrop";
 import Image from "next/image";
@@ -261,8 +262,8 @@ export const DressCode = forwardRef<HTMLDivElement, DresscodeProps>(function Gre
               <FadeIn>
                 <div className={styles.web_images} style={{ width: "100%" }}>
                   {images.map((image, index) => (
-                    <div key={index} className={styles.web_image}>
-                      <Image fill sizes="25vw" alt="" loading="lazy" src={image} style={{ objectFit: "cover" }} />
+                    <div key={index} className={styles.web_image} style={{ overflow: "hidden" }} {...attrsEncuadre("dresscode.frames", image, encuadreDe(content.frames, image))}>
+                      <Image fill sizes="25vw" alt="" loading="lazy" src={image} style={{ objectFit: "cover", ...estiloEncuadre(encuadreDe(content.frames, image)) }} />
                     </div>
                   ))}
                 </div>
@@ -290,7 +291,7 @@ export const DressCode = forwardRef<HTMLDivElement, DresscodeProps>(function Gre
           boxShadow: hasModuleBg(content?.dynamic_background) ? content?.dynamic_background?.shadow ? '0px 0px 12px rgba(0,0,0,0.4)' : '0px 0px 0px rgba(0,0,0,0)' : '0px 0px 0px rgba(0,0,0,0)',
           padding: hasContent ? undefined : 0,
         }}>
-          <ModuleBackdrop bg={content?.dynamic_background} z={0} />
+          <ModuleBackdrop bg={content?.dynamic_background} path="dresscode.dynamic_background.frames" z={0} />
 
         {(hasContent || editMode) && (
         <div className="g_module_info_container" style={{ position: "relative" }}>
@@ -414,6 +415,7 @@ export const DressCode = forwardRef<HTMLDivElement, DresscodeProps>(function Gre
                 <StyledImages
                   style={imagesStyle}
                   images={(images_src ?? []).filter(Boolean)}
+                  frames={content.frames}
                   fg={fg}
                   serif={serifFont}
                   editMode={editMode}
@@ -421,13 +423,14 @@ export const DressCode = forwardRef<HTMLDivElement, DresscodeProps>(function Gre
               ) : (images_src ?? []).map((image, index) => (
                 <FadeIn key={index}>
                   <div
-                    style={{ position: "relative", padding: "6px 24px" }}
+                    style={{ position: "relative", padding: "6px 24px", overflow: "hidden" }}
                     key={index}
                     className={`${styles.dresscode_image_container}${editMode ? " edit_hover_card" : ""}`}
+                    {...attrsEncuadre("dresscode.frames", image, encuadreDe(content.frames, image))}
                   >
                     {
                       image &&
-                      <Image fill alt="" loading="lazy" src={image} style={{ objectFit: "cover" }} />
+                      <Image fill alt="" loading="lazy" src={image} style={{ objectFit: "cover", ...estiloEncuadre(encuadreDe(content.frames, image)) }} />
 
                     }
                   </div>

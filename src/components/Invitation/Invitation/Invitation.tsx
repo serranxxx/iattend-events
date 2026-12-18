@@ -34,9 +34,10 @@ import { InvitationLayoutProvider, useIsLargeScreen } from "../layout/Invitation
 import { LienzoEscalado, useLienzo } from "@/components/Invitation/layout/Lienzo";
 import { esExacta } from "@/helpers/posicionElemento";
 import { useBrowserBarsColor } from "@/hooks/useBrowserBarsColor";
-import { Eye, EyeOff, Paintbrush } from "lucide-react";
+import { Eye, EyeOff, Paintbrush, Plus } from "lucide-react";
 import { SectionLayer } from "../SectionLayer/SectionLayer";
-import { ModuleTexturesContext } from "../ModuleBackdrop";
+import { ModuleBackdrop, ModuleTexturesContext } from "../ModuleBackdrop";
+import type { DynamicBackground } from "@/types/new_invitation";
 import { TextStylesContext } from "../fontExtras";
 import { ModuleSeparator } from "../ModuleSeparator";
 
@@ -511,12 +512,7 @@ export default function Invitation({ password, invitationID, ui, lang, available
     const content = invitation[MODULE_KEY[id]] as { dynamic_separator?: Parameters<typeof ModuleSeparator>[0]["separator"] } | undefined;
     if (!section || !shown || (!editMode && !content?.dynamic_separator?.active)) return null;
     return (
-      <div key={`sep-${index}`} className={styles.betweenBlocks}
-        data-separator-of={section}
-        // "+ Separador" solo existe en el editor: flota sobre el espacio sin
-        // ocuparlo, para que se vea el mismo que verá el invitado.
-        style={content?.dynamic_separator?.active ? undefined : { margin: 0, height: 0, position: "relative", zIndex: 26, justifyContent: "center" }}
-      >
+      <div key={`sep-${index}`} className={styles.betweenBlocks} data-separator-of={section}>
         <ModuleSeparator
           separator={content?.dynamic_separator}
           generals={invitation.generals}
@@ -525,9 +521,55 @@ export default function Invitation({ password, invitationID, ui, lang, available
           inverted={false}
           editMode={editMode}
           section={section}
+          dataKey={String(MODULE_KEY[id])}
           onFieldTool={(field, rect, sec) => { onFieldTool?.(field, rect, sec); onSelectSection?.(section); }}
         />
       </div>
+    );
+  };
+
+  // Espacio en blanco debajo del separador de un módulo (`<módulo>.espacio =
+  // { active, height }`, alto en px de la pieza de 390): una zona propia,
+  // `espacio_<sección>`, donde se ponen elementos sueltos (figuras, textos…).
+  // En edición, sin espacio, el recuadro "+ Espacio en blanco" lo crea.
+  const espacioAfter = (id: number, index: number, shown: boolean) => {
+    const section = SECTION_BY_MODULE[id];
+    if (!section || !invitation || !shown) return null;
+    const key = String(MODULE_KEY[id]);
+    const esp = (invitation[MODULE_KEY[id]] as { espacio?: { active?: boolean; height?: number | null; fondo?: Partial<DynamicBackground> | null } } | undefined)?.espacio;
+    const zona = `espacio_${section}`;
+    if (!esp?.active) {
+      if (!editMode) return null;
+      return (
+        <div key={`esp-${index}`} className={styles.betweenBlocks} data-espacio-de={section}>
+          <div
+            className="edit_separator edit_separator--empty"
+            data-edit-hit
+            onClick={(e) => {
+              e.stopPropagation();
+              onFieldChange?.(`${key}.espacio`, { active: true, height: 160 });
+              onSelectSection?.(zona);
+            }}
+          >
+            <span className="edit_separator_label"><Plus size={14} strokeWidth={2.4} /> {lang === "en" ? "Blank space" : "Espacio en blanco"}</span>
+          </div>
+        </div>
+      );
+    }
+    const alto = Math.min(1200, Math.max(24, esp.height ?? 160));
+    // Fondo propio (color, textura, foto), como el de un módulo.
+    const fondo = esp.fondo;
+    const conFondo = Boolean(fondo?.active || fondo?.image || (fondo?.texture !== null && fondo?.texture !== undefined));
+    return zone(
+      zona,
+      <div
+        className={styles.espacio}
+        style={{ height: alto, ...(fondo?.active && fondo.custom_color ? { backgroundColor: fondo.custom_color } : {}) }}
+        data-vacio={editMode && !conFondo && !invitation?.decorations?.[zona]?.length ? (lang === "en" ? "Blank space" : "Espacio en blanco") : undefined}
+      >
+        <ModuleBackdrop bg={fondo} path={`${key}.espacio.fondo.frames`} />
+      </div>,
+      `esp-${index}`,
     );
   };
 
@@ -535,9 +577,11 @@ export default function Invitation({ password, invitationID, ui, lang, available
     const block = blockAt(id, invitation, index);
     const content = invitation[MODULE_KEY[id]] as { active?: boolean } | undefined;
     // En edición un bloque apagado deja su recuadro de "Activar …"; su
-    // separador no se dibuja.
+    // separador y su espacio en blanco no se dibujan.
     const sep = separatorAfter(id, index, Boolean(content?.active));
-    return sep ? [block, sep] : block;
+    const esp = espacioAfter(id, index, Boolean(content?.active));
+    const partes = [block, sep, esp].filter(Boolean);
+    return partes.length > 1 ? partes : block;
   };
 
   const blockAt = (id: number, invitation: NewInvitation, index: number) => {

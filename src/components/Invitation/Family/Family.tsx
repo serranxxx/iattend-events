@@ -168,7 +168,7 @@ export const People = forwardRef<HTMLDivElement, peopleProps>(function Greeting(
             padding: hasContent ? undefined : 0,
             // gap:'44px'
           }}>
-          <ModuleBackdrop bg={content?.dynamic_background} />
+          <ModuleBackdrop bg={content?.dynamic_background} path="people.dynamic_background.frames" />
 
           {(hasContent || editMode) && (
           <div className="g_module_info_container">

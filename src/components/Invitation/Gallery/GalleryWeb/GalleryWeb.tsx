@@ -1,5 +1,6 @@
 "use client";
 
+import { Frames, attrsEncuadre, encuadreDe, estiloEncuadre } from "@/helpers/encuadre";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { InvitationUIBundle } from "@/types/new_invitation";
@@ -11,6 +12,7 @@ import styles from "./gallery-web.module.css";
 
 type GalleryWebProps = {
   images: string[];
+  frames?: Frames; // encuadre de cada foto (gallery.frames)
   ui?: InvitationUIBundle | null;
   textColor: string;
   placeholder: string;
@@ -41,7 +43,7 @@ const buildColumns = (images: string[]) => {
 };
 
 /** Galería en web: masonry horizontal de scroll libre, hasta 10 fotos. */
-export default function GalleryWeb({ images, ui, textColor, placeholder, title }: GalleryWebProps) {
+export default function GalleryWeb({ images, frames, ui, textColor, placeholder, title }: GalleryWebProps) {
   const copy = getWebCopy(ui);
   const shown = images.filter(Boolean).slice(0, MAX_IMAGES);
   const columns = buildColumns(shown);
@@ -110,8 +112,9 @@ export default function GalleryWeb({ images, ui, textColor, placeholder, title }
                     key={k}
                     className={styles.photo}
                     style={{ height: column.items.length === 2 ? (HEIGHT - GAP) / 2 : HEIGHT, background: placeholder }}
+                    {...attrsEncuadre("gallery.frames", src, encuadreDe(frames, src))}
                   >
-                    <Image fill sizes={`${column.width}px`} alt="" src={src} draggable={false} style={{ objectFit: "cover" }} />
+                    <Image fill sizes={`${column.width}px`} alt="" src={src} draggable={false} style={{ objectFit: "cover", ...estiloEncuadre(encuadreDe(frames, src)) }} />
                   </div>
                 ))}
               </div>

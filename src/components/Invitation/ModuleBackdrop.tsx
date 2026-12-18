@@ -1,5 +1,6 @@
 "use client";
 
+import { FondoFoto } from "@/helpers/encuadre";
 import React, { createContext, useContext } from "react";
 import type { DynamicBackground } from "@/types/new_invitation";
 import type { Texture } from "@/lib/textures/cache";
@@ -45,7 +46,8 @@ export const moduleBoxExtras = (bg?: Partial<DynamicBackground> | null): React.C
 // moduleBoxExtras) y los Fade de los textos van con zIndex 0.
 export const ELEMENTOS_SOBRE_TEXTURA: React.CSSProperties = { position: "relative", zIndex: 1 };
 
-export function ModuleBackdrop({ bg, z = -1 }: { bg?: Partial<DynamicBackground> | null; z?: number }) {
+// `path`: ruta de `frames` (encuadre de la foto de fondo), p. ej. "greeting.dynamic_background.frames".
+export function ModuleBackdrop({ bg, z = -1, path }: { bg?: Partial<DynamicBackground> | null; z?: number; path?: string }) {
   const textures = useContext(ModuleTexturesContext);
   if (!bg) return null;
   const tex = bg.texture !== null && bg.texture !== undefined ? textures.find((t) => t.id === bg.texture) : null;
@@ -59,18 +61,7 @@ export function ModuleBackdrop({ bg, z = -1 }: { bg?: Partial<DynamicBackground>
   };
   return (
     <>
-      {bg.image && (
-        <span
-          aria-hidden
-          style={{
-            ...layer,
-            backgroundImage: `url("${bg.image}")`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-            opacity: bg.image_opacity ?? 1,
-          }}
-        />
-      )}
+      {bg.image && <FondoFoto src={bg.image} frames={bg.frames} path={path} style={{ ...layer, opacity: bg.image_opacity ?? 1 }} />}
       {tex && (
         <span
           aria-hidden

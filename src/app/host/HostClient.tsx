@@ -1,4 +1,5 @@
 "use client";
+import { EncuadreActivo } from "./EncuadreActivo";
 import Invitation from "@/components/Invitation/Invitation/Invitation";
 import InvitacionPdf from "@/components/InvitacionPdf/InvitacionPdf";
 import MuestrarioPdf from "@/components/InvitacionPdf/MuestrarioPdf";
@@ -128,6 +129,8 @@ export default function HostClient({ textures, giftBrands }: Props) {
   const [pantalla, setPantalla] = useState<number | null>(null);
   const [cerca, setCerca] = useState<Cerca | null>(null);
   const [dibujando, setDibujando] = useState<string | null>(null);
+  // Encuadrar una foto ({ path, src } o null): EncuadreActivo.
+  const [encuadre, setEncuadre] = useState<{ path: string; src: string } | null>(null);
   const [selectedSection, setSelectedSection] = useState<string | null>(null);
   // El editor de escritorio muestra su barra de texto al elegir un texto: sin
   // las "T" de la pieza (textBar).
@@ -301,6 +304,9 @@ export default function HostClient({ textures, giftBrands }: Props) {
         window.dispatchEvent(new CustomEvent("iattend-layer-select", { detail: { section: payload.section, id: payload.id, scroll: true } }));
       }
       // Recortar la foto elegida ({ id } o null): SectionLayer.
+      if (type === "HOST_ENCUADRE") {
+        setEncuadre(payload?.path && payload?.src ? { path: String(payload.path), src: String(payload.src) } : null);
+      }
       if (type === "HOST_RECORTE") {
         window.dispatchEvent(new CustomEvent("iattend-layer-recorte", { detail: { id: payload?.id ?? null } }));
       }
@@ -616,6 +622,7 @@ export default function HostClient({ textures, giftBrands }: Props) {
         dibujando={dibujando}
         {...(plan ? { plan } : {})}
       />
+      {editMode && <EncuadreActivo objetivo={encuadre} hostOrigin={hostOrigin} />}
     </div>
   ) : null;
 }

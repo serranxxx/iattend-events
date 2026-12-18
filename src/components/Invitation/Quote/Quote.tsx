@@ -1,4 +1,5 @@
 import { NewInvitation } from "@/types/new_invitation";
+import { attrsEncuadre, encuadreDe, estiloEncuadre } from "@/helpers/encuadre";
 import { esDedo } from "@/helpers/toque";
 import { fontExtras } from "../fontExtras";
 import { ModuleBackdrop, moduleBoxExtras } from "../ModuleBackdrop";
@@ -244,8 +245,8 @@ export const Quote = forwardRef<HTMLDivElement, quoteProps>(function Quote({ dev
                 borderRadius: content?.dynamic_background?.border_radius,
                 boxShadow: content?.dynamic_background?.shadow ? '0px 0px 12px rgba(0,0,0,0.4)' : undefined,
               }}>
-                <div style={{ backgroundColor: 'transparent', height: "100%", width: "100%" }}>
-                  {image_src && <Image fill style={{ objectFit: "cover" }} loading="lazy" decoding="async" alt="" src={image_src} />}
+                <div style={{ backgroundColor: 'transparent', height: "100%", width: "100%", position: "relative", overflow: "hidden" }} {...attrsEncuadre("quote.image.frames", image_src, encuadreDe(content.image.frames, image_src))}>
+                  {image_src && <Image fill style={{ objectFit: "cover", ...estiloEncuadre(encuadreDe(content.image.frames, image_src)) }} loading="lazy" decoding="async" alt="" src={image_src} />}
                 </div>
 
                 {/* Efectos sobre la imagen. Con los de la portada guardados

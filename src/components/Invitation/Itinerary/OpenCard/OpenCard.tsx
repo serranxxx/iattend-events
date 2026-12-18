@@ -1,4 +1,5 @@
 import { ItineraryItem, NewInvitation } from "@/types/new_invitation";
+import { attrsEncuadre, encuadreDe, estiloEncuadre } from "@/helpers/encuadre";
 import styles from "./open.module.css";
 import Image from "next/image";
 import { useEffect } from "react";
@@ -119,8 +120,8 @@ export default function OpenCard({ invitation, dev, item, editMode = false, inde
         style={{ fontFamily: generals.fonts.body?.typeFace, color: content.inverted ? primary : accent }}
       >
         {item.image ? (
-          <div className={styles.image_header_container} style={{ position: "relative" }}>
-            <Image alt="" fill src={item.image} style={{ objectFit: "cover", width: "100%", height: "100%" }} />
+          <div className={styles.image_header_container} style={{ position: "relative" }} {...attrsEncuadre(`itinerary.object.${index}.frames`, item.image, encuadreDe(item.frames, item.image))}>
+            <Image alt="" fill src={item.image} style={{ objectFit: "cover", width: "100%", height: "100%", ...estiloEncuadre(encuadreDe(item.frames, item.image)) }} />
             {/* Al centro de la imagen, el mismo chip que en la portada y la cita. */}
             <button type="button" className="edit_center_btn edit_center_btn--always" onClick={openImageTool}>
               <ImagePlus size={14} /> Cambiar imagen
@@ -248,7 +249,7 @@ export default function OpenCard({ invitation, dev, item, editMode = false, inde
 
       {item.image && (
         <div className={styles.image_header_container}>
-          <Image alt="" fill src={item.image!} style={{ objectFit: "cover", width: "100%", height: "100%" }} />
+          <Image alt="" fill src={item.image!} style={{ objectFit: "cover", width: "100%", height: "100%", ...estiloEncuadre(encuadreDe(item.frames, item.image)) }} />
         </div>
       )}
 

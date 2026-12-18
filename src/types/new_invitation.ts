@@ -1,3 +1,4 @@
+import type { Frames } from "@/helpers/encuadre";
 import type { BlurSettings, ShadowSettings } from "@/components/Invitation/Cover/coverEffects";
 /* eslint-disable no-unused-vars */
 // types/invitation.ts
@@ -79,6 +80,7 @@ export interface MomentItem {
 export interface ItineraryItem {
   name: string;
   image: string | null;
+  frames?: Frames;        // encuadre de su foto (helpers/encuadre)
   time: string | null;
   subtext: string | null;
   // active: boolean;
@@ -111,6 +113,7 @@ export interface GiftCard {
 
 export interface DestinationCard {
   image: string | null;
+  frames?: Frames;        // encuadre de su foto (helpers/encuadre)
   name: string | null;
   description: string | null;
   url: string | null;
@@ -155,6 +158,7 @@ export interface CoverSection {
     blur_settings?: BlurSettings | null;
     position: { x: number; y: number };
     zoom: number;
+    frames?: Frames;   // encuadre de cada foto o video (helpers/encuadre)
   };
 }
 
@@ -175,6 +179,7 @@ export type DynamicSeparatorImage = {
   position: XYPosition; // default {x:0,y:0}
   height: number;
   width: number;
+  frames?: Frames;          // encuadre de cada foto (helpers/encuadre)
 };
 
 export type DynamicSeparator = {
@@ -196,6 +201,7 @@ export type DynamicBackground = {
   shadow?: boolean;        // default false
   texture?: number | null; // textura propia del bloque (id de `textures`), aparte de la general
   image?: string | null;   // imagen de fondo del bloque (va encima del color)
+  frames?: Frames;          // encuadre de cada foto (helpers/encuadre)
   image_opacity?: number | null; // 0–1, default 1
   texture_opacity?: number | null; // intensidad de la textura del bloque, 0.1–1 (default 1)
   padding_y?: number | null; // relleno arriba / abajo de la caja en px (sin valor = el de la hoja, 24)
@@ -240,6 +246,7 @@ export interface QuoteSection {
     active: boolean;
     dev: string | null;
     prod: string | null;
+  frames?: Frames;          // encuadre de cada foto (helpers/encuadre)
   };
   text: {
     font: Font;
@@ -288,6 +295,7 @@ export interface DresscodeSection {
   links: DressLink[];
   prod: string[];
   dev: string[];
+  frames?: Frames;          // encuadre de cada foto (helpers/encuadre)
   images_active: boolean;
   links_active: boolean;
   // Catálogo (Dresscode/DresscodeStyles.tsx): estilo de cada elemento; vacío
@@ -357,6 +365,7 @@ export interface GallerySection {
   separator: boolean;
   prod: string[];
   dev: string[];
+  frames?: Frames;          // encuadre de cada foto (helpers/encuadre)
   title: string | null;
   // Estilo del catálogo (Gallery/GalleryStyles.tsx): "G1" … "G6"; vacío = G1,
   // el abanico de siempre.
@@ -405,7 +414,7 @@ export interface Generals {
 // editor de escritorio (iattend-vite, herramientas Elementos y Stickers).
 // Posición en % de la sección: x / y = centro, w = ancho. Ver
 // components/Invitation/SectionLayer/SectionLayer.tsx.
-export type LayerItemKind = "sticker" | "icon" | "text" | "line" | "separator" | "shape" | "dibujo" | "boton";
+export type LayerItemKind = "sticker" | "icon" | "text" | "line" | "separator" | "shape" | "dibujo" | "boton" | "figura";
 export interface LayerItem {
   id: string;
   kind: LayerItemKind;
@@ -449,6 +458,20 @@ export interface LayerItem {
   crop?: { ar: number; z: number; x: number; y: number } | null;
   radius?: number | null; // esquinas de cuadrado / rectángulo / sticker, px a 390 de ancho (999 = píldora)
   hidden?: boolean | null; // oculto con el ojo del panel Capas: guardado, sin pintarse
+  // Figura (helpers/figuras.js, gemelo de iattend-vite Editor/figuras.js):
+  // fig = cuál; line = color de las líneas grabadas; tono / sombra 0–100;
+  // lineas / textura = sí / no; foto + frame (zoom y punto) en las de hueco;
+  // sello / colorSello en el sobre abierto. `color` = su color.
+  fig?: string | null;
+  line?: string | null;
+  tono?: number | null;
+  sombra?: number | null;
+  lineas?: boolean | null;
+  textura?: boolean | null;
+  foto?: string | null;
+  frame?: { z?: number; x?: number; y?: number } | null;
+  sello?: boolean | null;
+  colorSello?: string | null;
   // Botón con link (invitación en PDF, herramienta Botones del editor): `text`
   // es su texto, `url` a dónde lleva; `bg` fondo, `color` texto, `stroke` /
   // `strokeWidth` borde y `variant` el estilo ("pildora" | "redondeado" |
@@ -468,6 +491,8 @@ export interface LayerItem {
   w: number;
   rot?: number;
   opacity?: number;
+  // Combinar con el fondo (mix-blend-mode: multiply), solo fotos / stickers.
+  blend?: boolean;
 }
 // Llave = sección ("cover", "greeting", "family", "quote", …).
 export type Decorations = Record<string, LayerItem[] | undefined>;

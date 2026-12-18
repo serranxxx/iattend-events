@@ -1,5 +1,6 @@
 "use client";
 
+import { FondoFoto } from "@/helpers/encuadre";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Compass, Hotel, Maximize2, Pencil, Plus, Utensils } from "lucide-react";
 import { DestinationCard, InvitationUIBundle, NewInvitation } from "@/types/new_invitation";
@@ -90,10 +91,15 @@ export function StyledDestinations({ styleId, invitation, ui, cards, editMode = 
     const label = c.type === "hotel" ? ui?.labels?.lodging : c.type === "food" ? ui?.labels?.food : ui?.labels?.activities;
     return { ...t, label: label ?? (c.type === "hotel" ? "Hospedaje" : c.type === "food" ? "Gastronomía" : "Actividades") };
   };
+  // Sin foto, un degradado del color del tipo; con foto, la caja la lleva
+  // como capa (foto(c)) para poder encuadrarla (destinations.cards.N.frames).
   const photo = (c: DestinationCard, color: string): React.CSSProperties => (
     c.image
-      ? { backgroundImage: `url("${c.image}")`, backgroundSize: "cover", backgroundPosition: "center" }
+      ? { isolation: "isolate" }
       : { background: `linear-gradient(160deg, ${shade(color, 0.45)} 0%, ${color} 60%, ${shade(color, -0.35)} 100%)` }
+  );
+  const foto = (c: DestinationCard) => (
+    c.image ? <FondoFoto src={c.image} frames={c.frames} path={`destinations.cards.${cards.indexOf(c)}.frames`} style={{ zIndex: -1 }} /> : null
   );
   const navigate = (c: DestinationCard) => { if (!editMode && c.url) window.open(c.url, "_blank", "noopener,noreferrer"); };
   const keys = (fn: () => void) => ({
@@ -158,6 +164,7 @@ export function StyledDestinations({ styleId, invitation, ui, cards, editMode = 
                     {/* Portada */}
                     <div style={{ position: "absolute", inset: 0, borderRadius: "6px 18px 6px 6px", background: "#FFFFFF", padding: 6, boxShadow: "0 16px 30px rgba(0,0,0,.25)", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", opacity: reduced && turned ? 0 : 1, transition: "opacity .3s", boxSizing: "border-box" }}>
                       <div style={{ position: "relative", width: "100%", height: "100%", borderRadius: "3px 14px 3px 3px", overflow: "hidden", padding: 14, display: "flex", flexDirection: "column", justifyContent: "space-between", boxSizing: "border-box", ...photo(c, t.color) }}>
+                        {foto(c)}
                         <span style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,.28), transparent 35%, transparent 70%, rgba(0,0,0,.3))" }} />
                         <span style={{ position: "relative", fontFamily: serif, fontSize: 26, fontWeight: 700, lineHeight: 1, textTransform: "uppercase", color: "#FFFFFF", textShadow: "0 2px 6px rgba(0,0,0,.35)", textAlign: "left" }}>{c.name}</span>
                         <span style={{ position: "relative", alignSelf: "center", width: 54, height: 54, borderRadius: "50%", background: t.color, opacity: 0.85, color: "#FFFFFF", display: "grid", placeItems: "center" }}>
@@ -222,7 +229,7 @@ export function StyledDestinations({ styleId, invitation, ui, cards, editMode = 
             style={{ position: "relative", flex: many ? "none" : undefined, width: many ? "calc(100% - 44px)" : "100%", scrollSnapAlign: "start", display: "flex", flexDirection: "column", gap: 14, cursor: editMode ? "pointer" : undefined, textAlign: "left" }}
           >
             {editHint()}
-            <div style={{ width: "100%", aspectRatio: "16 / 9", borderRadius: "4px 14px 4px 4px", boxShadow: "0 6px 14px rgba(0,0,0,.15)", ...photo(c, st.color) }} />
+            <div style={{ width: "100%", aspectRatio: "16 / 9", borderRadius: "4px 14px 4px 4px", boxShadow: "0 6px 14px rgba(0,0,0,.15)", position: "relative", overflow: "hidden", ...photo(c, st.color) }}>{foto(c)}</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6, color: ink }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: sans, fontSize: 10.5, fontWeight: 600, letterSpacing: 1.5, textTransform: "uppercase", opacity: 0.75 }}>
                 <span style={{ width: 8, height: 8, borderRadius: "50%", background: st.color }} />{st.label} · {room(cur)}{many ? ` · ${k + 1}/${group.items.length}` : ""}
@@ -311,6 +318,7 @@ export function StyledDestinations({ styleId, invitation, ui, cards, editMode = 
                     {/* Frente */}
                     <div style={{ position: "absolute", inset: 0, borderRadius: 6, background: "#FFFFFF", padding: 8, boxShadow: "0 12px 26px rgba(0,0,0,.2)", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", opacity: reduced && turned ? 0 : 1, transition: "opacity .3s", boxSizing: "border-box" }}>
                       <div style={{ position: "relative", width: "100%", height: "100%", borderRadius: 2, padding: "14px 16px", display: "flex", flexDirection: "column", justifyContent: "flex-end", boxSizing: "border-box", overflow: "hidden", ...photo(c, t.color) }}>
+                        {foto(c)}
                         <span style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, transparent 45%, rgba(0,0,0,.45))" }} />
                         <div style={{ position: "absolute", top: 10, right: 10, width: 46, height: 56, background: "#FFFFFF", padding: 4, border: "2px dashed #E7EDEF", boxSizing: "border-box" }}>
                           <div style={{ width: "100%", height: "100%", background: t.color, display: "grid", placeItems: "center", color: "#FFFFFF" }}><t.Icon size={16} /></div>

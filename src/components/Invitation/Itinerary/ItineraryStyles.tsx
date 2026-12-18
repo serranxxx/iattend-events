@@ -1,5 +1,6 @@
 "use client";
 
+import { attrsEncuadre, encuadreDe, estiloEncuadre } from "@/helpers/encuadre";
 import React, { useState } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Address, ItineraryItem } from "@/types/new_invitation";
@@ -113,7 +114,15 @@ export function StyledItinerary(p: StyledItineraryProps) {
     const imgNode = src
       // El marco (círculo de 1h, recuadro de 1b…) va del color de las
       // tarjetas; la ilustración entra con aire para no cortarse.
-      ? <div style={{ ...box, overflow: "hidden", background: surface, boxShadow: sombra, boxSizing: "border-box", padding: src === art ? "12%" : 0 }}><Cover src={src} fallback={glyph} style={src === art ? { objectFit: "contain" } : undefined} /></div>
+      ? (
+        <div
+          style={{ ...box, overflow: "hidden", background: surface, boxShadow: sombra, boxSizing: "border-box", padding: src === art ? "12%" : 0 }}
+          // La foto del momento se encuadra (itinerary.object.N.frames); la ilustración no.
+          {...(src === photo ? attrsEncuadre(`itinerary.object.${items.indexOf(item)}.frames`, src, encuadreDe(item.frames, src)) : {})}
+        >
+          <Cover src={src} fallback={glyph} style={src === art ? { objectFit: "contain" } : estiloEncuadre(encuadreDe(item.frames, src))} />
+        </div>
+      )
       : glyph;
     if (mode === "map") {
       const addr = addressText(item.address);

@@ -165,7 +165,7 @@ export const Greeting = forwardRef<HTMLDivElement, GreetingProps>(function Greet
             boxShadow: hasModuleBg(content?.dynamic_background) ? content?.dynamic_background?.shadow ? '0px 0px 12px rgba(0,0,0,0.4)' : '0px 0px 0px rgba(0,0,0,0)' : '0px 0px 0px rgba(0,0,0,0)',
             padding: hasContent || editMode ? undefined : 0,
           }}>
-          <ModuleBackdrop bg={content?.dynamic_background} />
+          <ModuleBackdrop bg={content?.dynamic_background} path="greeting.dynamic_background.frames" />
 
           {(hasContent || editMode) && (
             <div

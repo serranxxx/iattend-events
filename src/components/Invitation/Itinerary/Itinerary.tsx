@@ -132,7 +132,7 @@ export const Itinerary = forwardRef<HTMLDivElement, quoteProps>(function Greetin
             minWidth: hasContent ? '85%' : undefined,
             padding: hasContent ? undefined : 0,
           }}>
-          <ModuleBackdrop bg={content?.dynamic_background} z={0} />
+          <ModuleBackdrop bg={content?.dynamic_background} path="itinerary.dynamic_background.frames" z={0} />
 
           {(hasContent || editMode) && (
           <div className="g_module_info_container" style={{ position: "relative" }}>

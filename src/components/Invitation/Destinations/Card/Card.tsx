@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { attrsEncuadre, encuadreDe, estiloEncuadre } from "@/helpers/encuadre";
 import { DestinationCard, InvitationUIBundle, NewInvitation } from "@/types/new_invitation";
 import { Drawer } from "antd";
 import { ArrowLeft, ImagePlus, Plus } from "lucide-react";
@@ -102,8 +103,8 @@ export default function Card({ ui, invitation, invitationID: _invitationID, edit
           {editCard && (
             <div key={editing} className="edit_drawer" style={{ display: "flex", flexDirection: "column", gap: 20, color: accent, fontFamily: invitation.generals.fonts.body?.typeFace }}>
               {editCard.image ? (
-                <div style={{ position: "relative", width: "100%", height: 220, borderRadius: 16, overflow: "hidden" }}>
-                  <img src={editCard.image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                <div style={{ position: "relative", width: "100%", height: 220, borderRadius: 16, overflow: "hidden" }} {...attrsEncuadre(`destinations.cards.${editing}.frames`, editCard.image, encuadreDe(editCard.frames, editCard.image))}>
+                  <img src={editCard.image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", ...estiloEncuadre(encuadreDe(editCard.frames, editCard.image)) }} />
                   <button type="button" className="edit_center_btn edit_center_btn--always" onClick={openImageTool}>
                     <ImagePlus size={14} /> Cambiar imagen
                   </button>

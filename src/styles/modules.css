@@ -185,8 +185,7 @@
   /* Dentro del marco de la zona (que va 6px adentro): sin esto el recuadro
      punteado se salía por los lados y por abajo. */
   width: calc(100% - 40px);
-  /* Sin margen: el espacio entre módulos es el que ve el invitado. */
-  margin: 0 auto;
+  margin: 4px auto 16px;
   box-sizing: border-box;
   display: flex;
   align-items: center;

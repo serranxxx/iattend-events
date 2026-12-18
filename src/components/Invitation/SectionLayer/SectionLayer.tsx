@@ -16,6 +16,8 @@ import { alEstirar, conZoom, estiloRecorte, fotoCompleta, moverFoto, recorteDe, 
 import Vector from "../../Vector/Vector";
 import Dibujo from "../../SideEvent/Dibujo";
 import type { PopSticker } from "@/types/side_event";
+import { figuraSvg } from "@/helpers/figuras";
+import FiguraSvg from "./FiguraSvg";
 
 // Capa de elementos sueltos de una sección (stickers, íconos, textos y
 // líneas que el organizador pone desde Elementos / Stickers del editor de
@@ -647,6 +649,16 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
       const Icon = LAYER_ICONS[it.icon ?? ""] ?? Heart;
       return <Icon className={styles.icon} color={color} strokeWidth={1.6} />;
     }
+    // Figura (placas, sobres, sello…): SVG armado por helpers/figuras.js.
+    if (it.kind === "figura") {
+      return (
+        <FiguraSvg
+          className={styles.shape}
+          style={{ aspectRatio: `1 / ${it.ar ?? 1}` }}
+          svg={figuraSvg(it, { uid: `fig-${it.id}`, edicion: editMode })}
+        />
+      );
+    }
     if (it.kind === "shape") {
       const sw = it.strokeWidth ?? 0;
       const fill = it.color === "transparent" ? "transparent" : it.color || accent;
@@ -803,6 +815,8 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
     return <span className={styles.text} style={textStyle}>{it.text}</span>;
   };
 
+  const planoDe = (it: LayerItem) => (it.blend && (it.kind === "sticker" || it.kind === "icon" || it.kind === "figura") ? "mezcla" : it.z === "back" ? "back" : "front");
+
   const box = (it: LayerItem): React.CSSProperties => ({
     left: `${it.x}%`,
     top: enVista ? `${it.y}%` : topDe(it),
@@ -812,9 +826,12 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
 
   return (
     <div ref={layerRef} className={styles.layer} data-layer data-layer-section={section} data-edit={editMode || undefined} data-active={(editMode && current) || undefined}>
-      {(["back", "front"] as const).map((planeName) => (
-      <div key={planeName} className={planeName === "back" ? styles.clipBack : styles.clip}>
-        {shown.filter((it) => (it.z === "back" ? "back" : "front") === planeName).map((it) => (
+      {/* "mezcla": las fotos con "Combinar con el fondo" (multiplicar). Los otros
+          planos tienen z-index, que aísla y la mezcla no vería el fondo: este no
+          lo tiene, y cada foto lleva su z-index (el de su plano). */}
+      {(["back", "front", "mezcla"] as const).map((planeName) => (
+      <div key={planeName} className={planeName === "back" ? styles.clipBack : planeName === "mezcla" ? styles.clipMezcla : styles.clip}>
+        {shown.filter((it) => planoDe(it) === planeName).map((it) => (
           <div
             key={it.id}
             ref={(el) => { itemRefs.current[it.id] = el; }}
@@ -822,7 +839,7 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
             data-kind={it.kind}
             data-selected={(editMode && selected === it.id) || undefined}
             data-layer-keep
-            style={{ ...box(it), opacity: it.opacity ?? 1, ...(it.flipX || it.flipY ? { transform: `translate(-50%, -50%) rotate(${it.rot ?? 0}deg) scale(${it.flipX ? -1 : 1}, ${it.flipY ? -1 : 1})` } : {}) }}
+            style={{ ...box(it), opacity: it.opacity ?? 1, ...(planoDe(it) === "mezcla" ? { mixBlendMode: "multiply" as const, zIndex: it.z === "back" ? 0 : editMode && current ? 60 : 50 } : {}), ...(it.flipX || it.flipY ? { transform: `translate(-50%, -50%) rotate(${it.rot ?? 0}deg) scale(${it.flipX ? -1 : 1}, ${it.flipY ? -1 : 1})` } : {}) }}
             onPointerDown={(e) => startMove(e, it)}
             onDoubleClick={() => { if (editMode && it.kind === "sticker" && !it.locked) { select(it.id); recortarEn(it.id); } if (editMode && it.kind === "text") { select(it.id); setEditingText(it.id); } }}
           >

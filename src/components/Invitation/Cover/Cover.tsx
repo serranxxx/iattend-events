@@ -1,5 +1,6 @@
 "use client";
 
+import { attrsEncuadre, encuadreDe, estiloEncuadre } from "@/helpers/encuadre";
 import { esDedo } from "@/helpers/toque";
 import { lighter } from "@/helpers/functions";
 import { useIsLargeScreen } from "../layout/InvitationLayout";
@@ -263,16 +264,16 @@ export const Cover = forwardRef<HTMLDivElement, CoverProps>(function Cover(
         className={styles.carouselSlide}
         style={{ opacity: i === activeIndex ? 1 : 0 }}
       >
-        <div className={styles.carouselInner}>
+        <div className={styles.carouselInner} style={{ overflow: "hidden" }} {...attrsEncuadre("cover.image.frames", src, encuadreDe(cover?.image?.frames, src))}>
           {isVideo(src) ? (
-            <video src={src} autoPlay muted loop playsInline className={styles.carouselVideo} />
+            <video src={src} autoPlay muted loop playsInline className={styles.carouselVideo} style={estiloEncuadre(encuadreDe(cover?.image?.frames, src))} />
           ) : (
             <Image
               fill
               priority={i === 0}
               quality={100}
               sizes={variant === "aside" ? "42vw" : "100vw"}
-              style={{ objectFit: "cover" }}
+              style={{ objectFit: "cover", ...estiloEncuadre(encuadreDe(cover?.image?.frames, src)) }}
               alt=""
               src={src}
             />

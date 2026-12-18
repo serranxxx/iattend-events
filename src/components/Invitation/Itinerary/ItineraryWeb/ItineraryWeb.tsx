@@ -1,5 +1,6 @@
 "use client";
 
+import { attrsEncuadre, encuadreDe, estiloEncuadre } from "@/helpers/encuadre";
 import { useRef, useState } from "react";
 import Image from "next/image";
 import { Button, Drawer } from "antd";
@@ -82,8 +83,8 @@ export default function ItineraryWeb({ invitation, ui, dev, textColor, title }: 
             </div>
 
             {item.image && (
-              <div className={styles.image} style={{ background: `${secondary}30` }}>
-                <Image fill sizes="(min-width: 768px) 30vw, 100vw" alt="" src={item.image} style={{ objectFit: "cover" }} />
+              <div className={styles.image} style={{ background: `${secondary}30` }} {...attrsEncuadre(`itinerary.object.${index}.frames`, item.image, encuadreDe(item.frames, item.image))}>
+                <Image fill sizes="(min-width: 768px) 30vw, 100vw" alt="" src={item.image} style={{ objectFit: "cover", ...estiloEncuadre(encuadreDe(item.frames, item.image)) }} />
               </div>
             )}
 

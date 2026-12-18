@@ -140,7 +140,7 @@ export const Gifts = forwardRef<HTMLDivElement, DresscodeProps>(function Greetin
             minWidth: hasContent ? '85%' : undefined,
             padding: hasContent ? undefined : 0,
           }}>
-          <ModuleBackdrop bg={content?.dynamic_background} />
+          <ModuleBackdrop bg={content?.dynamic_background} path="gifts.dynamic_background.frames" />
 
           {(hasContent || editMode) && (
           <div className="g_module_info_container">

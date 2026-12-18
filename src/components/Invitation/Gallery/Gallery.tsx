@@ -87,6 +87,7 @@ export const Gallery = forwardRef<HTMLDivElement, DresscodeProps>(function Galle
           <FadeIn>
             <GalleryWeb
               images={images ?? []}
+              frames={content.frames}
               ui={ui}
               textColor={content.inverted ? primary : accent}
               placeholder={`${secondary}30`}
@@ -125,7 +126,7 @@ export const Gallery = forwardRef<HTMLDivElement, DresscodeProps>(function Galle
             boxShadow: hasModuleBg(content?.dynamic_background) ? content?.dynamic_background?.shadow ? '0px 0px 12px rgba(0,0,0,0.4)' : '0px 0px 0px rgba(0,0,0,0)' : '0px 0px 0px rgba(0,0,0,0)',
             padding: hasContent ? undefined : 0,
           }}>
-          <ModuleBackdrop bg={content?.dynamic_background} />
+          <ModuleBackdrop bg={content?.dynamic_background} path="gallery.dynamic_background.frames" />
           {(hasContent || editMode) && (
           <div className="g_module_info_container" style={{
             // width:'auto'
@@ -159,7 +160,7 @@ export const Gallery = forwardRef<HTMLDivElement, DresscodeProps>(function Galle
                   // En edición el toque es para el panel, no para el abanico.
                   onClickCapture={editMode ? openImagesTool : undefined}
                 >
-                  <StyledGallery styleId={styleId} images={images} invitation={invitation} editMode={editMode} lang={lang} />
+                  <StyledGallery styleId={styleId} images={images} frames={content.frames} invitation={invitation} editMode={editMode} lang={lang} />
                 </div>
               </FadeIn>
             }
