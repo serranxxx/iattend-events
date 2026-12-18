@@ -1,7 +1,7 @@
 .wallet {
   position: relative;
   display: block;
-  width: 100vw;
+  width: calc(100 * var(--vw, 1vw));
   /* max-width: 450px; */
   min-width: 350px;
   max-width: 450px;
@@ -22,7 +22,7 @@
 .wallet_light {
   position: relative;
   display: block;
-  width: 100vw;
+  width: calc(100 * var(--vw, 1vw));
   min-width: 350px;
   min-height: 326px;
   max-height: 320px;

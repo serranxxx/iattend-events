@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { motion } from "motion/react";
+import { letreros } from "@/helpers/letreros";
 
 // Catálogo de Recordatorios / avisos (handoff "Recordatorios Catálogo"). El
 // estilo vive en notices.style; "R1" (o vacío) es el apilado de siempre
@@ -72,6 +73,9 @@ export type StyledNoticesProps = {
   serif: string;
   names: string;
   editMode: boolean;
+  lang?: string | null;
+  // Letrero de la guía (R7), editable.
+  guide: (_style: React.CSSProperties) => React.ReactNode;
   listRef: React.RefObject<HTMLDivElement | null>;
   row: (_index: number, _style?: React.CSSProperties) => Record<string, unknown>;
   text: (_index: number, _style: React.CSSProperties) => React.ReactNode;
@@ -79,7 +83,7 @@ export type StyledNoticesProps = {
 };
 
 export function StyledNotices(p: StyledNoticesProps) {
-  const { styleId, items, colors, ink, sans, serif, names, editMode, listRef, row, text, del } = p;
+  const { styleId, items, colors, ink, sans, serif, names, editMode, lang, guide, listRef, row, text, del } = p;
   const n = items.length;
 
   // R5
@@ -250,7 +254,7 @@ export function StyledNotices(p: StyledNoticesProps) {
               );
             })}
           </div>
-          <span style={{ fontFamily: sans, fontSize: 12, letterSpacing: 1, opacity: 0.6 }}>{count} de {n} listos</span>
+          <span style={{ fontFamily: sans, fontSize: 12, letterSpacing: 1, opacity: 0.6 }}>{letreros(lang).listos.replace("{a}", String(count)).replace("{b}", String(n))}</span>
         </div>
       );
     }
@@ -259,7 +263,7 @@ export function StyledNotices(p: StyledNoticesProps) {
     case "R7":
       return (
         <div style={{ ...base, border: `1px solid ${colors.secondary}`, outline: `1px solid ${colors.secondary}`, outlineOffset: -6, padding: "28px 22px", display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
-          <span style={{ fontFamily: sans, fontSize: 11, letterSpacing: 4, opacity: 0.75 }}>GUÍA DEL INVITADO</span>
+          {guide({ fontFamily: sans, fontSize: 11, letterSpacing: 4, opacity: 0.75 })}
           <div ref={listRef} style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center" }}>
             {items.map((_, i) => (
               <div key={i} {...row(i, { width: "100%" })}>

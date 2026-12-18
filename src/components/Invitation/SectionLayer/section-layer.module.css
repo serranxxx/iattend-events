@@ -11,7 +11,7 @@
      los botones de la zona (80), el dock y el candado. El elegido sube a 60. */
 .layer {
   position: absolute;
-  inset: 0;
+  inset: 0 var(--lado-der, 0px) 0 var(--lado-izq, 0px);
 }
 
 /* Portada: la capa mide una pantalla (100dvh), igual que el área donde se
@@ -28,9 +28,10 @@
   z-index: 60;
 }
 
+/* Sin container-type aquí (lo llevan los planos): en iOS 18 y anteriores crea
+   un contexto de apilamiento y la portada tapaba todos los elementos. */
 .layer {
   pointer-events: none;
-  container-type: inline-size;
 }
 
 /* Sin recorte: un elemento puede quedar montado entre dos secciones. */
@@ -44,6 +45,14 @@
 
 .clip {
   z-index: 50;
+}
+
+/* Fotos con "Combinar con el fondo": sin z-index (no aísla); cada una lleva el suyo. */
+.clipMezcla {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  pointer-events: none;
 }
 
 .clipBack {
@@ -63,6 +72,11 @@
 .layer[data-edit] .item {
   pointer-events: auto;
   cursor: move;
+  /* Deslizar es scroll; elegido, se arrastra (helpers/toque.ts). */
+  touch-action: manipulation;
+}
+
+.layer[data-edit] .item[data-selected] {
   touch-action: none;
 }
 
@@ -71,6 +85,19 @@
   width: 100%;
   height: auto;
   pointer-events: none;
+}
+
+/* Recortando una foto: su geometría va en línea (SectionLayer.tsx). */
+.recortar {
+  cursor: grab;
+}
+
+.recortar:active {
+  cursor: grabbing;
+}
+
+.recortar img {
+  -webkit-user-drag: none;
 }
 
 .icon {
@@ -148,6 +175,12 @@
   background: rgba(109, 60, 250, 0.08);
   border-radius: 4px;
   pointer-events: none;
+}
+
+.frame[data-recortando] {
+  border-width: 2px;
+  border-radius: 0;
+  background: none;
 }
 
 .handle {
@@ -470,37 +503,6 @@
 .menuChip[data-on] {
   background: #FFF;
   color: #0F1A1E;
-}
-
-/* Menú de capas. */
-.layerMenu {
-  gap: 2px;
-  padding: 6px;
-  min-width: 190px;
-}
-
-.layerOption {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: #29262D;
-  font: 500 12.5px/1.2 system-ui, sans-serif;
-  text-align: left;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.layerOption:hover {
-  background: #F5F3F2;
-}
-
-.layerOption[data-on] {
-  background: #EFEAFF;
-  color: #6D3CFA;
 }
 
 /* ── Trazos de la herramienta Dibujar (kind "dibujo") ──

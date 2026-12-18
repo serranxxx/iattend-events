@@ -7,6 +7,9 @@ import { createContext, useContext, useSyncExternalStore } from "react";
 // propio scroll a la derecha. En vertical (celular y iPad vertical) se queda
 // la columna móvil de siempre. Los ajustes de "pantalla grande" de los
 // módulos (useIsLargeScreen) y los @media de 768px usan esta misma regla.
+// La pieza del editor (html[data-pieza], HostClient) siempre es la de celular,
+// también cuando Acercar agranda su iframe.
+const esPieza = () => document.documentElement.dataset.pieza !== undefined;
 export const LARGE_SCREEN_QUERY = "(min-width: 768px) and (orientation: landscape)";
 
 const subscribe = (onChange: () => void) => {
@@ -19,7 +22,7 @@ const subscribe = (onChange: () => void) => {
 export function useIsLargeScreen() {
   return useSyncExternalStore(
     subscribe,
-    () => window.matchMedia(LARGE_SCREEN_QUERY).matches,
+    () => window.matchMedia(LARGE_SCREEN_QUERY).matches && !esPieza(),
     () => false,
   );
 }
@@ -35,7 +38,7 @@ const subscribeTablet = (onChange: () => void) => {
 export function useIsTabletPortrait() {
   return useSyncExternalStore(
     subscribeTablet,
-    () => window.matchMedia(TABLET_PORTRAIT_QUERY).matches,
+    () => window.matchMedia(TABLET_PORTRAIT_QUERY).matches && !esPieza(),
     () => false,
   );
 }

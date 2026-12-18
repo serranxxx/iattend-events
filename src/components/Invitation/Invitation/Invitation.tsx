@@ -31,10 +31,13 @@ import InvitationControlBar from "../InvitationControlBar/InvitationControlBar";
 import InvitationDock from "../InvitationDock/InvitationDock";
 import LanguageToggle from "../LanguageToggle/LanguageToggle";
 import { InvitationLayoutProvider, useIsLargeScreen } from "../layout/InvitationLayout";
+import { LienzoEscalado, useLienzo } from "@/components/Invitation/layout/Lienzo";
+import { esExacta } from "@/helpers/posicionElemento";
 import { useBrowserBarsColor } from "@/hooks/useBrowserBarsColor";
-import { Eye, EyeOff, Paintbrush } from "lucide-react";
+import { Eye, EyeOff, Paintbrush, Plus } from "lucide-react";
 import { SectionLayer } from "../SectionLayer/SectionLayer";
-import { ModuleTexturesContext } from "../ModuleBackdrop";
+import { ModuleBackdrop, ModuleTexturesContext } from "../ModuleBackdrop";
+import type { DynamicBackground } from "@/types/new_invitation";
 import { TextStylesContext } from "../fontExtras";
 import { ModuleSeparator } from "../ModuleSeparator";
 
@@ -79,6 +82,9 @@ type invProps = {
   // elementos lo siguen midiendo (--alto-pantalla), aunque el iframe mida
   // todo el largo de la invitación.
   completa?: number | null;
+  // Editor: alto de una pantalla (px, a 390 de ancho) para la portada, mida lo
+  // que mida el iframe (Acercar: una ventana más corta y más grande).
+  pantalla?: number | null;
   // Editor → Dibujar: "pincel" | "seleccion". La pieza se pinta como la ve el
   // invitado (sin controles de edición) y sus zonas siguen marcadas
   // (data-edit-zone) para anclar los trazos; con la pluma de selección solo
@@ -150,7 +156,7 @@ export const INVITADO_EJEMPLO = {
   side: null, type: null, invitation_sent_at: null, reminder_count: 0, last_reminder_at: null, special_needs: null,
 } as unknown as GuestSubabasePayload;
 
-export default function Invitation({ password, invitationID, ui, lang, availableLanguages, invitation, loader, type, mongoID, dev, plan, phone_number, scrollToSection, scrollKey, onSectionChange, textures = [], textureOverride = null, giftBrands = [], editMode: editModeProp = false, textBar = false, selectedSection = null, onSelectSection, onFieldChange, onFieldTool, onClearField, vistaConfirmada = false, completa = null, dibujando = null }: invProps) {
+export default function Invitation({ password, invitationID, ui, lang, availableLanguages, invitation, loader, type, mongoID, dev, plan, phone_number, scrollToSection, scrollKey, onSectionChange, textures = [], textureOverride = null, giftBrands = [], editMode: editModeProp = false, textBar = false, selectedSection = null, onSelectSection, onFieldChange, onFieldTool, onClearField, vistaConfirmada = false, completa = null, pantalla = null, dibujando = null }: invProps) {
   const editMode = editModeProp && !dibujando;
   const coverRef = useRef<HTMLDivElement>(null);
   const greetingRef = useRef<HTMLDivElement>(null);
@@ -171,6 +177,18 @@ export default function Invitation({ password, invitationID, ui, lang, available
   // la izquierda (con el dock anclado a ella) y los módulos hacen scroll en
   // su propia columna a la derecha. Debajo, la columna móvil de siempre.
   const isSplit = useIsLargeScreen();
+  // La pieza del editor: siempre en el lienzo, para que Acercar la agrande
+  // redibujándola (Safari deja borroso un iframe escalado desde fuera).
+  const enPieza = editMode && Boolean(pantalla);
+  const lienzo = useLienzo(enPieza);
+  // Con elementos de posición exacta la invitación se pinta en un lienzo de
+  // 390 escalado a la pantalla (layout/Lienzo). Las publicadas antes de eso
+  // se ven como siempre hasta que se editen; el editor ya trabaja a 390.
+  const exacta = (esExacta(invitation?.decorations) && !editMode) || enPieza;
+  const lienzoRef = useRef<HTMLDivElement>(null);
+  // En el panel del layout dividido la portada se pinta como en celular solo
+  // si tiene elementos que acomodar sobre ella.
+  const portadaEnPanel = isSplit && Boolean(invitation?.decorations?.cover?.some((it) => it.u === "w"));
   const [asideRect, setAsideRect] = useState<{ w: number; h: number } | null>(null);
   const asideObserver = useRef<ResizeObserver | null>(null);
   const asideRef = useCallback((el: HTMLElement | null) => {
@@ -396,12 +414,20 @@ export default function Invitation({ password, invitationID, ui, lang, available
     6: giftsRef, 7: destinationRef, 8: noticesRef, 9: galleryRef,
   };
 
+  // Espacio entre módulos (generals.module_gap): 44 son los 22 + 22 del padding
+  // de cada bloque; la diferencia va como margen (positivo o negativo), así la
+  // caja del bloque no cambia y sus elementos sueltos no se mueven.
+  const gapModulos = invitation?.generals?.module_gap;
+  const margenModulo = gapModulos == null ? 0 : (Math.min(160, Math.max(0, gapModulos)) - 44) / 2;
+  const margenDe = (section: string): React.CSSProperties | undefined =>
+    (margenModulo ? { marginTop: section === "cover" ? 0 : margenModulo, marginBottom: margenModulo } : undefined);
+
   const zone = (section: string, node: React.ReactNode, key?: React.Key, module?: { path: string; name: string; disabled: boolean; desc?: string; ref?: React.RefObject<HTMLDivElement | null> }) => {
     // Fuera del modo edición también va envuelto: el espacio entre bloques es
     // su padding (data-module-zone), no un gap del contenedor.
     if (!editMode) {
       return (
-        <div key={key} className={styles.layerHost} data-module-zone={section} data-edit-zone={dibujando ? section : undefined}>
+        <div key={key} className={styles.layerHost} data-module-zone={section} data-edit-zone={dibujando ? section : undefined} style={margenDe(section)}>
           {/* Antes del módulo: sus elementos "detrás" quedan bajo el contenido. */}
           {invitation?.decorations?.[section]?.length ? layerFor(section) : null}
           {node}
@@ -422,6 +448,7 @@ export default function Invitation({ password, invitationID, ui, lang, available
         data-module-zone={section}
         data-selected={selected || undefined}
         data-disabled={module?.disabled || undefined}
+        style={module?.disabled ? undefined : margenDe(section)}
         onClick={(e) => { e.stopPropagation(); onSelectSection?.(section); }}
       >
         {/* Capa de elementos sueltos antes del módulo (ver section-layer.module.css). */}
@@ -494,9 +521,55 @@ export default function Invitation({ password, invitationID, ui, lang, available
           inverted={false}
           editMode={editMode}
           section={section}
+          dataKey={String(MODULE_KEY[id])}
           onFieldTool={(field, rect, sec) => { onFieldTool?.(field, rect, sec); onSelectSection?.(section); }}
         />
       </div>
+    );
+  };
+
+  // Espacio en blanco debajo del separador de un módulo (`<módulo>.espacio =
+  // { active, height }`, alto en px de la pieza de 390): una zona propia,
+  // `espacio_<sección>`, donde se ponen elementos sueltos (figuras, textos…).
+  // En edición, sin espacio, el recuadro "+ Espacio en blanco" lo crea.
+  const espacioAfter = (id: number, index: number, shown: boolean) => {
+    const section = SECTION_BY_MODULE[id];
+    if (!section || !invitation || !shown) return null;
+    const key = String(MODULE_KEY[id]);
+    const esp = (invitation[MODULE_KEY[id]] as { espacio?: { active?: boolean; height?: number | null; fondo?: Partial<DynamicBackground> | null } } | undefined)?.espacio;
+    const zona = `espacio_${section}`;
+    if (!esp?.active) {
+      if (!editMode) return null;
+      return (
+        <div key={`esp-${index}`} className={styles.betweenBlocks} data-espacio-de={section}>
+          <div
+            className="edit_separator edit_separator--empty"
+            data-edit-hit
+            onClick={(e) => {
+              e.stopPropagation();
+              onFieldChange?.(`${key}.espacio`, { active: true, height: 160 });
+              onSelectSection?.(zona);
+            }}
+          >
+            <span className="edit_separator_label"><Plus size={14} strokeWidth={2.4} /> {lang === "en" ? "Blank space" : "Espacio en blanco"}</span>
+          </div>
+        </div>
+      );
+    }
+    const alto = Math.min(1200, Math.max(24, esp.height ?? 160));
+    // Fondo propio (color, textura, foto), como el de un módulo.
+    const fondo = esp.fondo;
+    const conFondo = Boolean(fondo?.active || fondo?.image || (fondo?.texture !== null && fondo?.texture !== undefined));
+    return zone(
+      zona,
+      <div
+        className={styles.espacio}
+        style={{ height: alto, ...(fondo?.active && fondo.custom_color ? { backgroundColor: fondo.custom_color } : {}) }}
+        data-vacio={editMode && !conFondo && !invitation?.decorations?.[zona]?.length ? (lang === "en" ? "Blank space" : "Espacio en blanco") : undefined}
+      >
+        <ModuleBackdrop bg={fondo} path={`${key}.espacio.fondo.frames`} />
+      </div>,
+      `esp-${index}`,
     );
   };
 
@@ -504,9 +577,11 @@ export default function Invitation({ password, invitationID, ui, lang, available
     const block = blockAt(id, invitation, index);
     const content = invitation[MODULE_KEY[id]] as { active?: boolean } | undefined;
     // En edición un bloque apagado deja su recuadro de "Activar …"; su
-    // separador no se dibuja.
+    // separador y su espacio en blanco no se dibujan.
     const sep = separatorAfter(id, index, Boolean(content?.active));
-    return sep ? [block, sep] : block;
+    const esp = espacioAfter(id, index, Boolean(content?.active));
+    const partes = [block, sep, esp].filter(Boolean);
+    return partes.length > 1 ? partes : block;
   };
 
   const blockAt = (id: number, invitation: NewInvitation, index: number) => {
@@ -539,15 +614,15 @@ export default function Invitation({ password, invitationID, ui, lang, available
       case 4:
         return <Itinerary invitationID={invitationID} ui={ui} key={index} ref={itineraryRef} dev={false} invitation={invitation} editMode={editMode} onFieldChange={onFieldChange} onFieldTool={onFieldTool} />;
       case 5:
-        return <DressCode ui={ui} key={index} ref={dresscodeRef} dev={dev} invitation={invitation} editMode={editMode} textBar={textBar} onFieldChange={onFieldChange} onFieldTool={onFieldTool} />;
+        return <DressCode ui={ui} key={index} lang={lang} ref={dresscodeRef} dev={dev} invitation={invitation} editMode={editMode} textBar={textBar} onFieldChange={onFieldChange} onFieldTool={onFieldTool} />;
       case 6:
         return <Gifts ui={ui} key={index} ref={giftsRef} dev={false} invitation={invitation} brands={giftBrands} editMode={editMode} textBar={textBar} onFieldChange={onFieldChange} onFieldTool={onFieldTool} />;
       case 7:
         return <Destinations invitationID={invitationID} ui={ui} key={index} ref={destinationRef} dev={false} invitation={invitation} editMode={editMode} onFieldChange={onFieldChange} onFieldTool={onFieldTool} />;
       case 8:
-        return <Notices key={index} ref={noticesRef} dev={false} invitation={invitation} editMode={editMode} onFieldChange={onFieldChange} onFieldTool={onFieldTool} />;
+        return <Notices key={index} lang={lang} ref={noticesRef} dev={false} invitation={invitation} editMode={editMode} onFieldChange={onFieldChange} onFieldTool={onFieldTool} />;
       case 9:
-        return <Gallery key={index} ref={galleryRef} dev={dev} invitation={invitation} ui={ui} editMode={editMode} onFieldChange={onFieldChange} onFieldTool={onFieldTool} />;
+        return <Gallery key={index} lang={lang} ref={galleryRef} dev={dev} invitation={invitation} ui={ui} editMode={editMode} onFieldChange={onFieldChange} onFieldTool={onFieldTool} />;
 
       default:
         break;
@@ -865,11 +940,16 @@ export default function Invitation({ password, invitationID, ui, lang, available
         // .invitation_footer): la invitación tiene su propio scroll, Safari no
         // esconde su barra y esta flota encima de lo último de la página.
         className={styles.invitation_footer}
+        style={margenModulo ? { marginTop: margenModulo } : undefined}
       >
         <FooterCompact color={invitation?.generals?.colors?.accent ?? "#1B1B1B"} />
       </div>
     </>
   );
+
+  const portada = zone("cover", (
+    <Cover ui={ui} lang={lang} ref={coverRef} dev={dev} invitation={invitation} height={"100vh"} validated={validated} bleed={!dev} altoCaja={exacta ? (dev || completa ? "var(--alto-pantalla)" : `calc(110vmax / ${lienzo.portada.k})`) : undefined} editMode={editMode} textBar={textBar} onFieldChange={onFieldChange} onSelectField={(field) => (field ? onSelectSection?.("cover", field) : onClearField?.())} onFieldTool={onFieldTool} />
+  ));
 
   const lockedOverlay = (
     <div
@@ -928,9 +1008,9 @@ export default function Invitation({ password, invitationID, ui, lang, available
   const textureOverlay = showTexture && tex && (
     <TextureOverlay
       // En el split la portada no está en el scroll: la textura cubre todo.
-      key={isSplit ? `split-${validated}` : "mobile"}
-      containerRef={scrollableContentRef as unknown as React.RefObject<HTMLElement>}
-      coverHeightPx={isSplit ? 0 : heightSize}
+      key={`${isSplit ? `split-${validated}` : "mobile"}${exacta ? "-lienzo" : ""}`}
+      containerRef={(exacta ? lienzoRef : scrollableContentRef) as unknown as React.RefObject<HTMLElement>}
+      coverHeightPx={isSplit ? 0 : exacta ? heightSize / lienzo.modulos.k : heightSize}
       texture={{
         image: tex.image,
         opacity: tex.opacity,
@@ -1001,7 +1081,16 @@ export default function Invitation({ password, invitationID, ui, lang, available
           } as React.CSSProperties}
         >
           <aside ref={asideRef} className={styles.split_aside}>
-            <Cover
+            {portadaEnPanel ? (
+              <>
+                {/* Lo visible termina arriba del dock, que flota al pie. */}
+                <LienzoEscalado lienzo={lienzo.portada} pantalla={`100dvh - ${validated ? 84 : 0}px`} panel>
+                  {layerFor("cover")}
+                  <Cover ui={ui} lang={lang} ref={coverRef} dev={dev} invitation={invitation} height="100%" validated={validated} altoCaja="100%" />
+                </LienzoEscalado>
+                {songPlayer}
+              </>
+            ) : <Cover
               variant="aside"
               topSlot={songPlayer}
               reserveDock={Boolean(validated)}
@@ -1012,14 +1101,15 @@ export default function Invitation({ password, invitationID, ui, lang, available
               invitation={invitation}
               height="100%"
               validated={validated}
-            />
+            />}
             {dock}
             {controlBar}
           </aside>
 
           <main ref={scrollableContentRef} className={`${styles.split_main} scroll-invitation`}>
-            {modules}
-            {textureOverlay}
+            {exacta ? (
+              <LienzoEscalado lienzo={lienzo.modulos} ref={lienzoRef} fondo={primary}>{modules}{textureOverlay}</LienzoEscalado>
+            ) : <>{modules}{textureOverlay}</>}
           </main>
 
           {lockedOverlay}
@@ -1029,6 +1119,7 @@ export default function Invitation({ password, invitationID, ui, lang, available
           <div
             ref={scrollableContentRef}
             className={`${styles.invitation_main_cont} scroll-invitation`}
+            data-tablero=""
             style={{
               backgroundColor: invitation.generals.colors.primary ?? "#FFF",
               paddingBottom: "0px",
@@ -1043,17 +1134,19 @@ export default function Invitation({ password, invitationID, ui, lang, available
               position: "relative",
             } as React.CSSProperties}
           >
-            {zone("cover", (
-              <Cover ui={ui} lang={lang} ref={coverRef} dev={dev} invitation={invitation} height={"100vh"} validated={validated} bleed={!dev} editMode={editMode} textBar={textBar} onFieldChange={onFieldChange} onSelectField={(field) => (field ? onSelectSection?.("cover", field) : onClearField?.())} onFieldTool={onFieldTool} />
-            ))}
+            {exacta ? (
+              <LienzoEscalado lienzo={lienzo.modulos} ref={lienzoRef} fondo={primary} pantalla={completa ? `${completa}px` : enPieza && pantalla ? `${pantalla * lienzo.modulos.k}px` : "100dvh"}>
+                {portada}
+                {modules}
+                {textureOverlay}
+              </LienzoEscalado>
+            ) : <>{portada}{modules}{textureOverlay}</>}
             {songPlayer}
-            {modules}
             {lockedOverlay}
-            {textureOverlay}
           </div>
 
           {/* Editando, el dock y la barra solo se miran: sus botones son del invitado. */}
-          {editMode ? <div style={{ pointerEvents: "none" }}>{dock}{controlBar}</div> : <>{dock}{controlBar}</>}
+          {editMode ? <div data-flotante="" style={{ pointerEvents: "none" }}>{dock}{controlBar}</div> : <>{dock}{controlBar}</>}
         </>
       )}
 

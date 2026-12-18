@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { esDedo } from "@/helpers/toque";
 
 // Lista editable sobre la pieza en el modo edición (personas, avisos…).
 // Limpia, como los bloques de la portada: al pasar el mouse se marca el borde
@@ -30,7 +31,10 @@ export function useEditableList<T>({ items, path, editMode, onFieldChange, makeN
   const listRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [drag, setDrag] = useState<{ from: number; startY: number; dy: number; to: number } | null>(null);
-  const press = useRef<{ index: number; startY: number; wasSelected: boolean } | null>(null);
+  const press = useRef<{ index: number; startY: number; wasSelected: boolean; dedo: boolean } | null>(null);
+  // Con el dedo el mousedown llega después de soltar: recuerda si ese toque
+  // solo eligió el renglón (no debe poner el cursor ni abrir el teclado).
+  const soloEligio = useRef(false);
   // Coordenada del puntero sobre el eje de la lista.
   const at = (e: { clientX: number; clientY: number }) => (axis === "x" ? e.clientX : e.clientY);
 
@@ -67,21 +71,29 @@ export function useEditableList<T>({ items, path, editMode, onFieldChange, makeN
   const onDown = (index: number) => (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("[data-edit-row-delete]")) return;
     const wasSelected = selected === index;
-    press.current = { index, startY: at(e), wasSelected };
-    if (!wasSelected) setSelected(index);
+    const dedo = esDedo(e);
+    press.current = { index, startY: at(e), wasSelected, dedo };
+    soloEligio.current = false;
+    // Con el dedo se elige al soltar: puede ser el inicio de un scroll.
+    if (!wasSelected && !dedo) setSelected(index);
   };
   // El primer toque solo elige: no pone el cursor en el texto.
   const onMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (press.current && !press.current.wasSelected) e.preventDefault();
+    if (soloEligio.current || (press.current && !press.current.wasSelected)) e.preventDefault();
+    soloEligio.current = false;
   };
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const p = press.current;
     if (!p) return;
     // Se soltó fuera del renglón antes de arrastrar: no queda "presionado".
     if (!drag && e.buttons === 0) { press.current = null; return; }
-    const dy = at(e) - p.startY;
+    // La pieza puede estar escalada (Acercar): el renglón se mueve en sus px.
+    const k = e.currentTarget.getBoundingClientRect().width / (e.currentTarget.offsetWidth || 1) || 1;
+    const dy = (at(e) - p.startY) / k;
     if (!drag) {
       if (Math.abs(dy) < 6) return;
+      // Deslizar sobre un renglón sin elegir es scroll, no arrastre.
+      if (p.dedo && !p.wasSelected) { press.current = null; return; }
       // Empieza a arrastrar: suelta el texto que se estuviera escribiendo.
       e.currentTarget.setPointerCapture(e.pointerId);
       (document.activeElement as HTMLElement | null)?.blur?.();
@@ -92,10 +104,17 @@ export function useEditableList<T>({ items, path, editMode, onFieldChange, makeN
     }
     setDrag({ ...drag, dy, to: targetIndex(at(e)) });
   };
-  const onUp = () => {
+  const onUp = (e: React.PointerEvent<HTMLDivElement>) => {
     const p = press.current;
     press.current = null;
     if (!drag) {
+      if (p?.dedo && !p.wasSelected) {
+        soloEligio.current = true;
+        setSelected(p.index);
+        // iOS no manda el clic si al tocar aparece algo ("Eliminar"), y con él
+        // se elige el módulo en el editor.
+        e.currentTarget.click();
+      }
       if (p && (p.wasSelected || activateOnFirstTap)) onActivate?.(p.index);
       return;
     }

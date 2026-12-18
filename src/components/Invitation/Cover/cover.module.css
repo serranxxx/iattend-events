@@ -37,7 +37,8 @@
 }
 
 .cover_image_container {
-    min-width: 100vw;
+    /* Todo el ancho del lienzo, con los lados (en iPad vertical sobra ancho). */
+    min-width: calc(100 * var(--vw-total, 1vw));
     height: 100%;
 }
 
@@ -65,7 +66,7 @@
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    padding: 30px;
+    padding: 30px calc(30px + var(--lado-der, 0px)) 30px calc(30px + var(--lado-izq, 0px));
     box-sizing: border-box;
     opacity: 0.8;
     z-index: 3;
@@ -266,10 +267,16 @@
     outline-offset: 8px;
     border-radius: 12px;
     cursor: grab;
-    touch-action: none;
+    /* Deslizar es scroll; elegido, se arrastra (helpers/toque.ts). */
+    touch-action: manipulation;
     user-select: none;
     -webkit-user-select: none;
     transition: outline-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.editBlock[data-selected],
+.editBlock[data-selected] * {
+    touch-action: none;
 }
 
 .editBlock[data-selected] {
@@ -365,14 +372,23 @@
 
 /* "+ Cuenta regresiva" con la fecha oculta (solo en el editor): ocupa el
    lugar de la fecha, transparente y del color del título. */
+/* Flotando: solo existe al editar y no debe recorrer el título (ni lo que está
+   junto a él). Va del lado donde no está el título. */
 .dateAdd {
-  position: relative;
+  position: absolute;
+  left: 0;
+  bottom: 16px;
   z-index: 6;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
+}
+
+.dateAdd[data-arriba] {
+  bottom: auto;
+  top: 48px;
 }
 
 .dateAdd button {

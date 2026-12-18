@@ -12,6 +12,7 @@
 */
 
 import type { LayerItem } from "@/types/new_invitation";
+import { aPx } from "@/helpers/posicionElemento";
 
 type PincelInfo = { k: number; borra?: boolean; brillo?: boolean; maxA?: number };
 // Mismos pinceles que iattend-vite (modules/Editor/dibujoData.js).
@@ -66,7 +67,8 @@ export const esBorrador = (pincel: Pincel) => Boolean(PINCEL[pincel.brush]?.borr
 
 const nuevoId = () => `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-/** El trazo nuevo (pts en px del documento) dentro de la caja de su sección. */
+/** El trazo nuevo (pts en px del documento) dentro de la caja de su sección.
+    `y` sale en % del alto: HostClient la pasa a la posición exacta. */
 export const trazoNuevo = (pts: Punto[], caja: Caja, pincel: Pincel): LayerItem => {
   const p = PINCEL[pincel.brush] ?? PINCEL.pluma;
   const u = unidades(caja);
@@ -110,7 +112,7 @@ export const borrarEnSeccion = (items: LayerItem[], pts: Punto[], caja: Caja, pi
     if (o.kind !== "dibujo" || o.hidden || !o.vbW || !o.vbH) return o;
     const k = ((o.w / 100) * u.ancho) / o.vbW;
     const cx = (o.x / 100) * u.ancho;
-    const cy = (o.y / 100) * u.alto;
+    const cy = aPx(o, { width: u.ancho, height: u.alto });
     const rad = (-(o.rot ?? 0) * Math.PI) / 180;
     const vbW = o.vbW;
     const vbH = o.vbH;
