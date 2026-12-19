@@ -469,13 +469,18 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
     if (!rect) return;
     const sx = e.clientX;
     const sy = e.clientY;
+    // Un texto que se está escribiendo y se estira / gira / mueve sin salir
+    // antes: lo escrito va con el gesto (si no, el gesto guardaba el texto de
+    // antes y se borraba lo escrito).
+    const vivo = editingText === it.id && editableRef.current ? editableRef.current.innerText.replace(/\n+$/, "") : null;
+    const conTexto = (x: LayerItem): LayerItem => (vivo !== null && x.kind === "text" ? { ...x, text: vivo } : x);
     let moved = false;
-    let last: LayerItem = it;
+    let last: LayerItem = conTexto(it);
     const onMove = (ev: PointerEvent) => {
       if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 3) return;
       moved = true;
       const n = next(ev, rect);
-      if (n) { last = n; setDraft(n); }
+      if (n) { last = conTexto(n); setDraft(last); }
     };
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);
@@ -484,6 +489,7 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
       setDraft(null);
       setGuides({ x: [], y: [] });
       if (moved) replace(last);
+      else if (vivo !== null && vivo !== it.text) replace(last);
       else onTap?.();
     };
     window.addEventListener("pointermove", onMove);
