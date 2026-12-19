@@ -168,9 +168,14 @@ export const sobrecitoSvg = (k: string, color: string, sello: string) =>
     + `<linearGradient id="${k}-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sombreado(color, 0.05)}"/><stop offset="1" stop-color="${sombreado(color, -0.2)}"/></linearGradient>`
     + `<radialGradient id="${k}-l" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="${sombreado(sello, 0.3)}"/><stop offset="1" stop-color="${sombreado(sello, -0.25)}"/></radialGradient>`);
 
-// Tira de papel que sale del sobre ("Lluvia de sobres"), 250 × 150.
+// Tira de papel que sale del sobre ("Lluvia de sobres"), 250 × 150. Papel
+// mate: sin bisel ni brillo, solo una sombra corta y un grano muy suave.
 export const tiraSvg = (k: string, color: string) => {
-  const d = rectR(0, 0, 250, 150, 10);
-  const defs = comunes(k) + filtroRelieve(`${k}-p`, papel, T, { grano: false });
-  return svg("0 0 250 150", `<path d="${d}" fill="#000" filter="url(#${k}-shc)"/>` + pieza(`${k}-p`, d, color) + `<path d="${d}" fill="url(#${k}-luz)"/>`, defs);
+  const d = rectR(0, 0, 250, 150, 3);
+  const defs = `<filter id="${k}-sd" x="-10%" y="-10%" width="120%" height="130%"><feGaussianBlur stdDeviation="1.6"/></filter>`
+    + `<filter id="${k}-gr" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 0.07"/></feComponentTransfer><feComposite in2="SourceGraphic" operator="in"/></filter>`;
+  return svg("0 0 250 150",
+    `<path d="${d}" fill="#000" fill-opacity="0.16" filter="url(#${k}-sd)" transform="translate(0 1.5)"/>`
+    + `<path d="${d}" fill="${color}"/>`
+    + `<path d="${d}" fill="#000" filter="url(#${k}-gr)"/>`, defs);
 };
