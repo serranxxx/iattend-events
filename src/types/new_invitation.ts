@@ -484,6 +484,9 @@ export interface LayerItem {
   size?: number | null;
   // Texto suelto: tamaño de letra en % del ancho de la pieza (sin él, sale de `w`).
   fs?: number | null;
+  // Texto suelto: estilo de la barra de texto (negrita, cursiva, subrayado,
+  // tachado, mayúsculas, espaciado, interlineado, alineación).
+  tx?: (Partial<Font> & { align?: "left" | "center" | "right" | null }) | null;
   points?: [number, number][] | null;
   vbW?: number | null;
   vbH?: number | null;

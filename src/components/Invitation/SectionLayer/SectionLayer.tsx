@@ -1,5 +1,6 @@
 "use client";
 
+import { fontExtras } from "../fontExtras";
 import { esDedo } from "@/helpers/toque";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -835,6 +836,11 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
       fontFamily: it.font || (variant === "title" ? titleFont : bodyFont),
       fontWeight: variant === "title" ? 600 : variant === "subtitle" ? 500 : 400,
       fontSize: `${tamanoTexto(it)}cqw`,
+      // Barra de texto del editor: negrita, cursiva, subrayado, tachado,
+      // mayúsculas, espaciado, interlineado y alineación (`tx`).
+      ...(it.tx?.weight ? { fontWeight: it.tx.weight } : {}),
+      ...(it.tx?.align ? { textAlign: it.tx.align } : {}),
+      ...fontExtras(it.tx),
     };
     if (editingText === it.id) {
       return (
@@ -855,7 +861,7 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
               el.innerText = escritos.current[it.id] ?? it.text ?? "";
             }
             if (el && document.activeElement !== el) {
-              el.focus();
+              el.focus({ preventScroll: true });
               const r = document.createRange();
               r.selectNodeContents(el);
               const s = window.getSelection();
@@ -898,6 +904,9 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
             data-layer-keep
             style={{ ...box(it), opacity: it.opacity ?? 1, ...(planoDe(it) === "mezcla" ? { mixBlendMode: "multiply" as const, zIndex: it.z === "back" ? 0 : editMode && current ? 60 : 50 } : {}), ...((it.flipX || it.flipY) && it.kind !== "figura" ? { transform: `translate(-50%, -50%) rotate(${it.rot ?? 0}deg) scale(${it.flipX ? -1 : 1}, ${it.flipY ? -1 : 1})` } : {}) }}
             onPointerDown={(e) => startMove(e, it)}
+            // Tocar un elemento no elige también su módulo: eso hacía que la
+            // pieza saltara al inicio de la sección.
+            onClick={editMode ? (e) => e.stopPropagation() : undefined}
             onDoubleClick={() => { if (editMode && it.kind === "sticker" && !it.locked) { select(it.id); recortarEn(it.id); } if (editMode && it.kind === "text") { select(it.id); setEditingText(it.id); } }}
           >
             {renderContent(it)}
@@ -943,7 +952,7 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
               </div>
             );
           })()}
-          <div ref={frameRef} className={styles.frame} data-recortando={recortando ? true : undefined} data-layer-keep style={{ ...box(current), height: frameH }}>
+          <div ref={frameRef} className={styles.frame} data-recortando={recortando ? true : undefined} data-layer-keep style={{ ...box(current), height: frameH }} onClick={(e) => e.stopPropagation()}>
             {!current.locked && (["nw", "ne", "sw", "se"] as const).map((c) => (
               <span key={c} className={styles.handle} data-corner={c} onPointerDown={(e) => startResize(e, current)} />
             ))}
