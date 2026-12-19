@@ -878,7 +878,7 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
     return <span key={`texto-${it.id}`} className={styles.text} style={textStyle}>{conEscrito(it).text}</span>;
   };
 
-  const planoDe = (it: LayerItem) => (it.blend && (it.kind === "sticker" || it.kind === "icon" || it.kind === "figura") ? "mezcla" : it.z === "back" ? "back" : "front");
+  const planoDe = (it: LayerItem) => (it.blend && (it.kind === "sticker" || it.kind === "icon" || it.kind === "figura" || it.kind === "text") ? "mezcla" : it.z === "back" ? "back" : "front");
 
   const box = (it: LayerItem): React.CSSProperties => ({
     left: `${it.x}%`,
