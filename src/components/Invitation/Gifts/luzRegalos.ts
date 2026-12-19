@@ -48,7 +48,8 @@ export const relieveTexto = "0.7px 1.1px 1px rgba(0,0,0,.42), -0.5px -0.7px 0 rg
 export const sobreSvg = (k: string, box: string, onBox: string) => {
   const W = 315;
   const H = 205;
-  const body = rectR(0, 0, W, H, 10);
+  // Esquinas de arriba rectas: ahí empalma la solapa abierta.
+  const body = `M0,0H${W}V${H - 10}Q${W},${H} ${W - 10},${H}H10Q0,${H} 0,${H - 10}Z`;
   const front = "M0,0L157.5,106.6L315,0V195Q315,205 305,205H10Q0,205 0,195Z";
   const defs = comunes(k) + filtroRelieve(`${k}-p`, papel, T, { grano: false })
     + `<linearGradient id="${k}-fr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sombreado(box, 0.06)}"/><stop offset="1" stop-color="${sombreado(box, -0.07)}"/></linearGradient>`
@@ -69,7 +70,8 @@ export const sobreSvg = (k: string, box: string, onBox: string) => {
 // los filtros de luz.
 export const solapaSvg = (k: string, box: string, abierta: boolean) => {
   const flap = "M0,7Q0,0 7,0H308Q315,0 315,7L171,122Q157.5,133 144,122Z";
-  if (abierta) return svg("0 0 315 133", `<path d="${flap}" fill="${sombreado(box, 0.08)}"/>`);
+  // Abierta, el filo de la bisagra va recto para empalmar con el cuerpo.
+  if (abierta) return svg("0 0 315 133", `<path d="M0,0H315L171,122Q157.5,133 144,122Z" fill="${sombreado(box, 0.08)}"/>`);
   const defs = comunes(k) + filtroRelieve(`${k}-p`, papel, T, { grano: false });
   return svg("0 0 315 133",
     `<path d="${flap}" fill="#000" fill-opacity="0.38" filter="url(#${k}-blur)" transform="translate(0 6)"/>`

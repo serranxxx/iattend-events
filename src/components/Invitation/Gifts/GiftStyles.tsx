@@ -451,7 +451,7 @@ export function StyledGifts({ styleId, invitation, ui, brands = [], editMode = f
       // Todos los colores de la paleta (sin repetir).
       const colores = [...new Set([primary, secondary, accent, c.actions ?? accent].map((x) => x.toUpperCase()))];
       return wrap(
-        <Fit canvas={470} height={open ? 470 - 150 : 470 - 228}>
+        <Fit canvas={470} height={open ? 470 - 100 : 470 - 228}>
           {/* Reverso */}
           {capa(sobreSvg(`${uid}s`, box, onBox).atras, { left: 30, top: 240, width: 315, height: 205 })}
           {/* Solapa: gira al abrir */}
@@ -465,7 +465,7 @@ export function StyledGifts({ styleId, invitation, ui, brands = [], editMode = f
             {...keys(abrir)}
             aria-label={ui?.labels?.envelopeRain ?? "Lluvia de sobres"}
             onClick={(e) => { e.stopPropagation(); abrir(); }}
-            style={{ position: "absolute", left: 62.5, top: open ? 168 : 262, width: 250, height: 150, zIndex: 5, transition: tr(`top .7s ${EASE}`), transitionDelay: open ? ".3s" : "0s", cursor: "pointer" }}
+            style={{ position: "absolute", left: 62.5, top: open ? 198 : 262, width: 250, height: 150, zIndex: 5, transition: tr(`top .7s ${EASE}`), transitionDelay: open ? ".3s" : "0s", cursor: "pointer" }}
           >
             <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: tiraSvg(`${uid}r`, papel) }} />
             <div style={{ position: "absolute", inset: 0, padding: "16px 14px 0", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textAlign: "center", color: tinta, boxSizing: "border-box" }}>
