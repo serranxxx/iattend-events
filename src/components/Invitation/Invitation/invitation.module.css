@@ -573,3 +573,21 @@
   color: rgba(90, 46, 224, 0.55);
   pointer-events: none;
 }
+
+/* "+ Separador" y "+ Espacio en blanco" lado a lado (solo en edición):
+   mismo ancho y aire que un recuadro solo, con el mínimo espacio entre ellos. */
+.agregarFila {
+  display: flex;
+  gap: 6px;
+  width: calc(100% - 40px);
+  margin: 16px auto;
+}
+.agregarFila > .betweenBlocks {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+}
+.agregarFila :global(.edit_separator) {
+  width: 100%;
+  margin: 0;
+}

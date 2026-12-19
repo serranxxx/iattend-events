@@ -580,6 +580,12 @@ export default function Invitation({ password, invitationID, ui, lang, available
     // separador y su espacio en blanco no se dibujan.
     const sep = separatorAfter(id, index, Boolean(content?.active));
     const esp = espacioAfter(id, index, Boolean(content?.active));
+    // En edición, "+ Separador" y "+ Espacio en blanco" (los dos sin crear) van
+    // juntos en una fila: no hay un orden entre ellos.
+    const datos = content as { dynamic_separator?: { active?: boolean }; espacio?: { active?: boolean } } | undefined;
+    if (editMode && sep && esp && !datos?.dynamic_separator?.active && !datos?.espacio?.active) {
+      return [block, <div key={`agregar-${index}`} className={styles.agregarFila}>{sep}{esp}</div>];
+    }
     const partes = [block, sep, esp].filter(Boolean);
     return partes.length > 1 ? partes : block;
   };

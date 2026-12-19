@@ -16,7 +16,8 @@ import { alEstirar, conZoom, estiloRecorte, fotoCompleta, moverFoto, recorteDe, 
 import Vector from "../../Vector/Vector";
 import Dibujo from "../../SideEvent/Dibujo";
 import type { PopSticker } from "@/types/side_event";
-import { figuraSvg } from "@/helpers/figuras";
+import { attrsEncuadre } from "@/helpers/encuadre";
+import { encuadreFigura, figuraSvg, huecoFigura } from "@/helpers/figuras";
 import FiguraSvg from "./FiguraSvg";
 
 // Capa de elementos sueltos de una sección (stickers, íconos, textos y
@@ -653,12 +654,25 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
     // voltea dentro del SVG (flipX / flipY), no con CSS: bajo un scale(-1) Chrome
     // pinta negros sus filtros de luz.
     if (it.kind === "figura") {
+      // Con foto, un recuadro invisible sobre su hueco para el recorte del
+      // editor (EncuadreActivo busca `data-encuadre`), como las demás fotos.
+      const hueco = editMode && it.foto ? huecoFigura(it) : null;
+      const i = hueco ? guardados.findIndex((g) => g.id === it.id) : -1;
       return (
-        <FiguraSvg
-          className={styles.shape}
-          style={{ aspectRatio: `1 / ${it.ar ?? 1}` }}
-          svg={figuraSvg(it, { uid: `fig-${it.id}`, edicion: editMode })}
-        />
+        <span style={{ position: "relative", display: "block" }}>
+          <FiguraSvg
+            className={styles.shape}
+            style={{ aspectRatio: `1 / ${it.ar ?? 1}` }}
+            svg={figuraSvg(it, { uid: `fig-${it.id}`, edicion: editMode })}
+          />
+          {hueco && i >= 0 && (
+            <span
+              aria-hidden
+              style={{ position: "absolute", left: `${hueco.left}%`, top: `${hueco.top}%`, width: `${hueco.width}%`, height: `${hueco.height}%`, pointerEvents: "none" }}
+              {...attrsEncuadre(`decorations.${section}.${i}.frames`, it.foto, encuadreFigura(it))}
+            />
+          )}
+        </span>
       );
     }
     if (it.kind === "shape") {
