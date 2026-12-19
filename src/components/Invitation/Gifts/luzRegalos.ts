@@ -124,21 +124,21 @@ export const tapaSvg = (k: string, box: string, accent: string) => {
 // ── Cartera (1a) ── se arma al tamaño real de la cartera (w × h, px) y del
 // bolsillo (pw × ph), que cambian con el ancho de la pantalla.
 export const carteraSvg = (k: string, w: number, h: number, box: string, onBox: string) => {
-  const shell = rectR(0, 0, w, h, 22);
-  const inner = rectR(10, 9, w - 20, h - 18, 16);
+  const shell = rectR(0, 0, w, h, 26);
+  const inner = rectR(10, 9, w - 20, h - 18, 17);
   const defs = comunes(k) + filtroRelieve(`${k}-c`, carton, T, { grano: false })
     + `<clipPath id="${k}-cs"><path d="${shell}"/></clipPath><clipPath id="${k}-ci"><path d="${inner}"/></clipPath>`;
   return svg(`0 0 ${w} ${h}`,
     `<path d="${shell}" fill="#000" filter="url(#${k}-sh)"/>`
     + pieza(`${k}-c`, shell, sombreado(box, -0.04))
     + `<rect width="${w}" height="${h}" fill="url(#${k}-luz)" clip-path="url(#${k}-cs)"/>`
-    + costura(rectR(5, 5, w - 10, h - 10, 18), onBox, 0.22)
+    + costura(rectR(5, 5, w - 10, h - 10, 21), onBox, 0.22)
     // hueco interior: más oscuro, con sombra interna arriba
     + `<path d="${inner}" fill="${sombreado(box, -0.18)}"/>`
     + `<path d="${shell}${inner}" fill-rule="evenodd" fill="#000" fill-opacity="0.55" filter="url(#${k}-blur)" transform="translate(0 3)" clip-path="url(#${k}-ci)"/>`, defs);
 };
 export const bolsilloSvg = (k: string, w: number, h: number, box: string, onBox: string) => {
-  const pocket = `M0,0H${w}V${h - 14}Q${w},${h} ${w - 14},${h}H14Q0,${h} 0,${h - 14}Z`;
+  const pocket = `M0,0H${w}V${h - 18}Q${w},${h} ${w - 18},${h}H18Q0,${h} 0,${h - 18}Z`;
   const defs = comunes(k) + filtroRelieve(`${k}-c`, carton, T, { grano: false })
     + `<linearGradient id="${k}-pk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sombreado(box, 0.04)}"/><stop offset="1" stop-color="${sombreado(box, -0.08)}"/></linearGradient>`
     + `<linearGradient id="${k}-ao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/></linearGradient>`;
