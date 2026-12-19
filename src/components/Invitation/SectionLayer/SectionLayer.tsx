@@ -46,13 +46,16 @@ const TEXT_FACTOR: Record<string, number> = { title: 0.16, subtitle: 0.1, body: 
 // (`fs`, desde que se estira el recuadro por un lado) o, sin él, sale del
 // ancho como siempre.
 // Efecto de un texto suelto (barra del elemento → Efecto): "embossed" =
-// grabado, una luz arriba a la izquierda y una sombra abajo a la derecha, en
-// em para que siga al tamaño de la letra. `efectoFuerza` 10–100 (sin él, 50).
+// grabado, la misma técnica que los nombres de la Mesa de regalos
+// (Gifts/luzRegalos.ts `relieveTexto`): sombra abajo a la derecha y una luz
+// leve arriba a la izquierda. Allá va en px sobre ~20 px de letra; aquí en em
+// para seguir el tamaño, con `efectoFuerza` 10–100 (50 = igual que allá).
 const efectoTexto = (it: LayerItem): React.CSSProperties => {
   if (it.efecto !== "embossed") return {};
-  const k = (it.efectoFuerza ?? 50) / 100;
-  const d = (0.012 + 0.03 * k).toFixed(3);
-  return { textShadow: `-${d}em -${d}em 0 rgba(255,255,255,${(0.35 + 0.5 * k).toFixed(2)}), ${d}em ${d}em ${(Number(d) * 1.4).toFixed(3)}em rgba(0,0,0,${(0.2 + 0.4 * k).toFixed(2)})` };
+  const k = (it.efectoFuerza ?? 50) / 50;
+  const em = (n: number) => `${(n * k).toFixed(4)}em`;
+  const a = (n: number) => Math.min(1, n * k).toFixed(2);
+  return { textShadow: `${em(0.035)} ${em(0.055)} ${em(0.05)} rgba(0,0,0,${a(0.42)}), ${em(-0.025)} ${em(-0.035)} 0 rgba(255,255,255,${a(0.2)})` };
 };
 const tamanoTexto = (it: LayerItem) => it.fs ?? it.w * (TEXT_FACTOR[it.variant ?? "body"] ?? 0.06);
 
