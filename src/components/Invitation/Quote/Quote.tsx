@@ -1,4 +1,6 @@
 import { NewInvitation } from "@/types/new_invitation";
+import { attrsEncuadre, encuadreDe, estiloEncuadre } from "@/helpers/encuadre";
+import { esDedo } from "@/helpers/toque";
 import { fontExtras } from "../fontExtras";
 import { ModuleBackdrop, moduleBoxExtras } from "../ModuleBackdrop";
 import Image from "next/image";
@@ -73,7 +75,7 @@ export const Quote = forwardRef<HTMLDivElement, quoteProps>(function Quote({ dev
   const [textSelected, setTextSelected] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [hoverCell, setHoverCell] = useState<Cell | null>(null);
-  const press = useRef<{ x: number; y: number; moved: boolean; wasSelected: boolean } | null>(null);
+  const press = useRef<{ x: number; y: number; moved: boolean; wasSelected: boolean; soloToque: boolean } | null>(null);
   const areaRef = useRef<HTMLDivElement>(null);
   const selectedRef = useRef(false);
   selectedRef.current = textSelected;
@@ -117,20 +119,29 @@ export const Quote = forwardRef<HTMLDivElement, quoteProps>(function Quote({ dev
     // Escribiendo: el puntero es del texto (caret, selección), no del arrastre.
     if (field && document.activeElement === field) return;
     e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    press.current = { x: e.clientX, y: e.clientY, moved: false, wasSelected: textSelected };
+    // Con el dedo, sin elegir no se arrastra: deslizar es scroll.
+    const soloToque = esDedo(e) && !textSelected;
+    if (!soloToque) e.currentTarget.setPointerCapture(e.pointerId);
+    press.current = { x: e.clientX, y: e.clientY, moved: false, wasSelected: textSelected, soloToque };
   };
   const onBlockMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const p = press.current;
     if (!p) return;
     if (!p.moved) {
       if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 6) return;
+      if (p.soloToque) { press.current = null; return; }
       p.moved = true;
       setTextSelected(true);
       setDragging(true);
     }
     const box = areaRef.current?.getBoundingClientRect();
     if (box) setHoverCell(cellFromPointer(e.clientX, e.clientY, box));
+  };
+  // El navegador tomó el gesto (scroll): no es un toque.
+  const onBlockCancel = () => {
+    press.current = null;
+    setDragging(false);
+    setHoverCell(null);
   };
   const onBlockUp = (e: React.PointerEvent<HTMLDivElement>) => {
     const p = press.current;
@@ -222,20 +233,20 @@ export const Quote = forwardRef<HTMLDivElement, quoteProps>(function Quote({ dev
             // Con imagen la sombra va en la imagen (abajo), no en todo el
             // módulo: si no, también envolvía el separador.
             boxShadow: content?.dynamic_background?.active && !content.image.active ? content.dynamic_background.shadow ? '0px 0px 12px rgba(0,0,0,0.4)' : '0px 0px 0px rgba(0,0,0,0)' : '0px 0px 0px rgba(0,0,0,0)',
-            padding: hasQuoteContent ? (content?.image?.active ? 0 : `${content?.dynamic_background?.padding_y ?? 24}px 24px`) : 0,
+            padding: hasQuoteContent || editMode ? (content?.image?.active ? 0 : `${content?.dynamic_background?.padding_y ?? 24}px 24px`) : 0,
 
           }}>
           {/* La Cita ya tiene su imagen de fondo: aquí solo la textura propia. */}
           <ModuleBackdrop bg={{ ...content?.dynamic_background, image: null }} />
 
-          {hasQuoteContent && (content.image.active ? (
+          {(hasQuoteContent || editMode) && (content.image.active ? (
             <FadeIn>
               <div className="background_image_quote_container" style={{
                 borderRadius: content?.dynamic_background?.border_radius,
                 boxShadow: content?.dynamic_background?.shadow ? '0px 0px 12px rgba(0,0,0,0.4)' : undefined,
               }}>
-                <div style={{ backgroundColor: 'transparent', height: "100%", width: "100%" }}>
-                  {image_src && <Image fill style={{ objectFit: "cover" }} loading="lazy" decoding="async" alt="" src={image_src} />}
+                <div style={{ backgroundColor: 'transparent', height: "100%", width: "100%", position: "relative", overflow: "hidden" }} {...attrsEncuadre("quote.image.frames", image_src, encuadreDe(content.image.frames, image_src))}>
+                  {image_src && <Image fill style={{ objectFit: "cover", ...estiloEncuadre(encuadreDe(content.image.frames, image_src)) }} loading="lazy" decoding="async" alt="" src={image_src} />}
                 </div>
 
                 {/* Efectos sobre la imagen. Con los de la portada guardados
@@ -250,7 +261,7 @@ export const Quote = forwardRef<HTMLDivElement, quoteProps>(function Quote({ dev
                       }}
                     />
                   ) : imageFx.blur ? (
-                    <div style={{ position: "absolute", inset: 0, zIndex: 1, pointerEvents: "none", ...blurStyle(imageFx.blurSettings) }} />
+                    <div data-blur-foto="" style={{ position: "absolute", inset: 0, zIndex: 1, pointerEvents: "none", ...blurStyle(imageFx.blurSettings) }} />
                   ) : null
                 ) : content.text.shadow && (
                   <div
@@ -335,7 +346,7 @@ export const Quote = forwardRef<HTMLDivElement, quoteProps>(function Quote({ dev
                       onPointerDown={onBlockDown}
                       onPointerMove={onBlockMove}
                       onPointerUp={onBlockUp}
-                      onPointerCancel={onBlockUp}
+                      onPointerCancel={onBlockCancel}
                       onDragStart={(e) => e.preventDefault()}
                       // Como el título de la portada: el clic no sube a la zona,
                       // que lo tomaría como "Cita sin campo" y soltaría el texto.
@@ -359,6 +370,7 @@ export const Quote = forwardRef<HTMLDivElement, quoteProps>(function Quote({ dev
                       )}
                       <EditableText
                         path="quote.text.font.value"
+                        placeholder="Escribe tu frase"
                         value={content.text.font.value ?? ""}
                         editMode={editMode}
                         onFieldChange={onFieldChange}
@@ -382,6 +394,7 @@ export const Quote = forwardRef<HTMLDivElement, quoteProps>(function Quote({ dev
                   ) : (
                   <EditableText
                     path="quote.text.font.value"
+                    placeholder="Escribe tu frase"
                     value={content.text.font.value ?? ""}
                     editMode={editMode}
                     onFieldChange={onFieldChange}
@@ -406,6 +419,7 @@ export const Quote = forwardRef<HTMLDivElement, quoteProps>(function Quote({ dev
           ) : (
             <EditableText
               path="quote.text.font.value"
+              placeholder="Escribe tu frase"
               value={content.text.font.value ?? ""}
               editMode={editMode}
               onFieldChange={onFieldChange}

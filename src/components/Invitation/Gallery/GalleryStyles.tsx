@@ -1,9 +1,11 @@
 "use client";
 
+import { FondoFoto, Frames } from "@/helpers/encuadre";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Play, X } from "lucide-react";
 import { NewInvitation } from "@/types/new_invitation";
 import { useIsSplitColumn } from "../layout/InvitationLayout";
+import { letreros } from "@/helpers/letreros";
 
 // Catálogo de la Galería (handoff "Galería Catálogo"). El estilo vive en
 // gallery.style ("G1" o vacío = la base):
@@ -54,7 +56,7 @@ function Fit({ height, dur = 0.6, bleed = false, children }: { height: number; d
     return () => ro.disconnect();
   }, [bleed]);
   return (
-    <div ref={ref} style={{ width: bleed ? (inColumn ? "calc(100% + 48px + 2 * var(--zone-pad, 0px))" : "100vw") : "100%", marginLeft: bleed ? (inColumn ? "calc(-24px - var(--zone-pad, 0px))" : "calc(50% - 50vw)") : undefined, height: height * box.scale, position: "relative", transition: `height ${dur}s ${EASE}` }}>
+    <div ref={ref} style={{ width: bleed ? (inColumn ? "calc(100% + 48px + 2 * var(--zone-pad, 0px))" : "calc(100 * var(--vw-total, 1vw))") : "100%", marginLeft: bleed ? (inColumn ? "calc(-24px - var(--zone-pad, 0px))" : "calc(50% - 50 * var(--vw-total, 1vw))") : undefined, height: height * box.scale, position: "relative", transition: `height ${dur}s ${EASE}` }}>
       <div style={{ position: "absolute", left: "50%", top: 0, width: box.width, height, transform: `translateX(-50%) scale(${box.scale})`, transformOrigin: "50% 0", transition: `height ${dur}s ${EASE}` }}>
         {children}
       </div>
@@ -62,14 +64,17 @@ function Fit({ height, dur = 0.6, bleed = false, children }: { height: number; d
   );
 }
 
-const cover = (src: string): React.CSSProperties => ({ backgroundImage: `url("${src}")`, backgroundSize: "cover", backgroundPosition: "center" });
 
-export function StyledGallery({ styleId, images, invitation, editMode = false }: {
+// `frames`: encuadre de cada foto (gallery.frames, helpers/encuadre).
+export function StyledGallery({ styleId, images, frames, invitation, editMode = false, lang }: {
   styleId: GalleryStyleId;
   images: string[];
+  frames?: Frames;
   invitation: NewInvitation;
   editMode?: boolean;
+  lang?: string | null;
 }) {
+  const letrero = letreros(lang);
   const n = images.length;
   const g = invitation.generals;
   const primary = g?.colors?.primary ?? "#FFFFFF";
@@ -136,7 +141,7 @@ export function StyledGallery({ styleId, images, invitation, editMode = false }:
                   ? { left: 24 + i * 244, top: 32, transform: "rotate(0deg)", zIndex: 1, opacity: 1 }
                   : { left: `calc(50% - 115px + ${p[0]}px)`, top: p[1], transform: `rotate(${p[2]}deg)`, zIndex: p[3], opacity: i < 3 ? 1 : 0 };
                 return (
-                  <div key={i} role="img" aria-label={`Foto ${i + 1}`} style={{ position: "absolute", width: 230, height: 300, borderRadius: 14, boxShadow: "0 10px 22px rgba(0,0,0,.2)", scrollSnapAlign: "center", transition: t(`left .6s ${EASE}, top .6s ${EASE}, transform .6s ${EASE}, opacity .3s`), ...cover(src), ...style }} />
+                  <div key={i} role="img" aria-label={`Foto ${i + 1}`} style={{ position: "absolute", width: 230, height: 300, borderRadius: 14, boxShadow: "0 10px 22px rgba(0,0,0,.2)", scrollSnapAlign: "center", transition: t(`left .6s ${EASE}, top .6s ${EASE}, transform .6s ${EASE}, opacity .3s`), ...style }}><FondoFoto src={src} frames={frames} path="gallery.frames" /></div>
                 );
               })}
             </div>
@@ -161,10 +166,10 @@ export function StyledGallery({ styleId, images, invitation, editMode = false }:
                 ? { left: 24 + (i % 2) * 167.5, top: 10 + Math.floor(i / 2) * 208, width: 159.5, height: 200, transform: "translateX(0px) rotate(0deg)", zIndex: 1 }
                 : { left: 82, top: 24, width: 210, height: 280, transform: `translateX(${(Math.min(i, fan - 1) - c) * 10}px) rotate(${(Math.min(i, fan - 1) - c) * 6}deg)`, zIndex: i + 1 };
               return (
-                <div key={i} role="img" aria-label={`Foto ${i + 1}`} style={{ position: "absolute", borderRadius: 12, border: "4px solid #FFFFFF", boxSizing: "border-box", boxShadow: "0 8px 18px rgba(0,0,0,.2)", transformOrigin: "50% 130%", opacity: hidden ? 0 : 1, transition: t(`left .6s ${EASE}, top .6s ${EASE}, width .6s ${EASE}, height .6s ${EASE}, transform .6s ${EASE}, opacity .3s`), ...cover(src), ...style }} />
+                <div key={i} role="img" aria-label={`Foto ${i + 1}`} style={{ position: "absolute", borderRadius: 12, border: "4px solid #FFFFFF", boxSizing: "border-box", boxShadow: "0 8px 18px rgba(0,0,0,.2)", transformOrigin: "50% 130%", opacity: hidden ? 0 : 1, transition: t(`left .6s ${EASE}, top .6s ${EASE}, width .6s ${EASE}, height .6s ${EASE}, transform .6s ${EASE}, opacity .3s`), ...style }}><FondoFoto src={src} frames={frames} path="gallery.frames" /></div>
               );
             })}
-            {hint("Toca para ver todas", 22, !open)}
+            {hint(letrero.verTodas, 22, !open)}
           </div>
         </Fit>
       );
@@ -185,7 +190,7 @@ export function StyledGallery({ styleId, images, invitation, editMode = false }:
                 : { left: 62 + [-26, 22, -12, 18][k], top: 20 + [0, 12, -6, 16][k], width: 250, height: 305, transform: `rotate(${[-8, 6, -3, 9][k]}deg)`, opacity: i < 4 ? 1 : 0 };
               return (
                 <div key={i} role="img" aria-label={`Foto ${i + 1}`} style={{ position: "absolute", background: "#FFFFFF", padding: "9px 9px 0", display: "flex", flexDirection: "column", boxSizing: "border-box", zIndex: i + 1, boxShadow: "0 10px 22px rgba(0,0,0,.2)", transition: t(`left .7s ${EASE}, top .7s ${EASE}, width .7s ${EASE}, height .7s ${EASE}, transform .7s ${EASE}, opacity .3s`), ...style }}>
-                  <div style={{ flex: 1, ...cover(src) }} />
+                  <div style={{ position: "relative", flex: 1 }}><FondoFoto src={src} frames={frames} path="gallery.frames" /></div>
                   <div style={{ height: 40, flex: "none" }} />
                 </div>
               );
@@ -209,13 +214,13 @@ export function StyledGallery({ styleId, images, invitation, editMode = false }:
               <div {...press} aria-label="Rollo de fotos" onClick={toggle} style={{ flex: "none", width: open ? strip : 290, height: 214, background: "#1B1B1B", borderRadius: 4, overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "8px 0", boxSizing: "border-box", transform: open || reduced ? "rotate(0deg)" : "rotate(-4deg)", boxShadow: "0 12px 24px rgba(0,0,0,.25)", transition: t(`width .7s ${EASE}, transform .7s ${EASE}`), cursor: editMode ? undefined : "pointer" }}>
                 <span style={perf} />
                 <div style={{ display: "flex", gap: 8, padding: "0 10px" }}>
-                  {images.map((src, i) => <div key={i} role="img" aria-label={`Foto ${i + 1}`} style={{ flex: "none", width: 130, height: 164, borderRadius: 2, ...cover(src) }} />)}
+                  {images.map((src, i) => <div key={i} role="img" aria-label={`Foto ${i + 1}`} style={{ position: "relative", flex: "none", width: 130, height: 164, borderRadius: 2 }}><FondoFoto src={src} frames={frames} path="gallery.frames" /></div>)}
                 </div>
                 <span style={perf} />
               </div>
             </div>
           </div>
-          {hint(open ? "Desliza · toca para enrollar" : "Toca para desenrollar", 10)}
+          {hint(open ? letrero.enrollar : letrero.desenrollar, 10)}
         </Fit>
       );
     }
@@ -232,7 +237,7 @@ export function StyledGallery({ styleId, images, invitation, editMode = false }:
             <div style={{ display: "flex", gap: 14, padding: "10px calc(50% - 130px)", width: "max-content", minWidth: "100%", boxSizing: "border-box" }}>
               {images.map((src, i) => (
                 <div key={i} {...press} aria-label={`Página ${i + 1}`} onClick={toggle} style={{ flex: "none", width: 260, height: 340, background: "#FFFDF8", padding: "14px 14px 40px", boxSizing: "border-box", boxShadow: "0 8px 18px rgba(0,0,0,.15)", scrollSnapAlign: "center", cursor: "pointer", position: "relative" }}>
-                  <div style={{ width: "100%", height: "100%", ...cover(src) }} />
+                  <div style={{ position: "relative", width: "100%", height: "100%" }}><FondoFoto src={src} frames={frames} path="gallery.frames" /></div>
                   <span style={{ position: "absolute", left: 0, right: 0, bottom: 12, textAlign: "center", fontFamily: serif, fontStyle: "italic", fontSize: 15, color: shade(cloth, -0.35) }}>— {i + 1} —</span>
                 </div>
               ))}
@@ -242,13 +247,13 @@ export function StyledGallery({ styleId, images, invitation, editMode = false }:
           <div {...press} aria-label="Abrir álbum" onClick={toggle} style={{ position: "absolute", left: "calc(50% - 130px)", top: 8, width: 260, height: 350, borderRadius: "4px 16px 16px 4px", background: `linear-gradient(135deg, ${shade(cloth, 0.12)}, ${cloth})`, boxShadow: "0 14px 30px rgba(0,0,0,.25), inset 6px 0 0 rgba(0,0,0,.08)", transformOrigin: "0 50%", transform: open && !reduced ? "perspective(1400px) rotateY(-100deg)" : "perspective(1400px) rotateY(0deg)", opacity: open ? 0 : 1, transition: t(`transform .7s ${EASE}, opacity .35s`), transitionDelay: open ? "0s" : "0.15s", pointerEvents: open ? "none" : "auto", cursor: editMode ? undefined : "pointer", padding: 14, boxSizing: "border-box" }}>
             <div style={{ width: "100%", height: "100%", border: `1px solid ${onCloth}80`, borderRadius: "2px 10px 10px 2px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18, boxSizing: "border-box", padding: "0 10px" }}>
               <div style={{ width: 130, height: 160, background: "#FFFFFF", padding: 6, boxShadow: "inset 0 2px 4px rgba(0,0,0,.15)", boxSizing: "border-box" }}>
-                <div style={{ width: "100%", height: "100%", ...cover(images[0]) }} />
+                <div style={{ position: "relative", width: "100%", height: "100%" }}><FondoFoto src={images[0]} frames={frames} path="gallery.frames" /></div>
               </div>
               {content?.title && <span style={{ fontFamily: serif, fontStyle: "italic", fontSize: 26, color: onCloth, textAlign: "center", lineHeight: 1.1 }}>{content.title}</span>}
               {names && <span style={{ fontFamily: sans, fontSize: 11, letterSpacing: 3, color: onCloth, opacity: 0.85, textTransform: "uppercase", textAlign: "center" }}>{names}</span>}
             </div>
           </div>
-          {hint(open ? "Desliza las páginas · toca para cerrar" : "Toca para abrir el álbum", 14)}
+          {hint(open ? letrero.cerrarAlbum : letrero.abrirAlbum, 14)}
         </Fit>
       );
     }
@@ -265,16 +270,18 @@ export function StyledGallery({ styleId, images, invitation, editMode = false }:
           {images.slice(0, 3).map((src, i) => {
             const front = i === 0;
             const style: React.CSSProperties = open && front
-              ? { left: 16, top: 16, width: 343, height: 620, transform: "rotate(0deg)", zIndex: 20, opacity: 1, ...cover(images[cur]) }
-              : { left: L[i][0], top: L[i][1], width: 250, height: 350, transform: `rotate(${L[i][2]}deg)`, zIndex: L[i][3], opacity: open ? 0 : 1, ...cover(src) };
+              ? { left: 16, top: 16, width: 343, height: 620, transform: "rotate(0deg)", zIndex: 20, opacity: 1 }
+              : { left: L[i][0], top: L[i][1], width: 250, height: 350, transform: `rotate(${L[i][2]}deg)`, zIndex: L[i][3], opacity: open ? 0 : 1 };
             return (
               <div
                 key={i}
                 {...(front ? press : {})}
-                aria-label={front ? "Ver historia" : undefined}
+                aria-label={front ? letrero.verHistoria : undefined}
                 onClick={front && !open ? toggle : undefined}
                 style={{ position: "absolute", borderRadius: 18, boxShadow: "0 12px 26px rgba(0,0,0,.35)", overflow: "hidden", transition: t(`left .6s ${EASE}, top .6s ${EASE}, width .6s ${EASE}, height .6s ${EASE}, transform .6s ${EASE}, opacity .3s`), cursor: editMode || open ? undefined : "pointer", ...style }}
-              />
+              >
+                <FondoFoto src={open && front ? images[cur] : src} frames={frames} path="gallery.frames" />
+              </div>
             );
           })}
           {open && (
@@ -293,7 +300,7 @@ export function StyledGallery({ styleId, images, invitation, editMode = false }:
           )}
           <span style={{ position: "absolute", left: 0, right: 0, bottom: 24, textAlign: "center", opacity: open ? 0 : 1, transition: "opacity .3s", pointerEvents: open ? "none" : "auto" }}>
             <span onClick={editMode ? undefined : toggle} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 32, padding: "0 14px", borderRadius: 99, background: secondary, color: primary, fontFamily: sans, fontSize: 12.5, fontWeight: 600, cursor: editMode ? undefined : "pointer" }}>
-              <Play size={13} />Ver historia
+              <Play size={13} />{letrero.verHistoria}
             </span>
           </span>
         </Fit>

@@ -9,6 +9,7 @@ import { ArrowLeft } from "lucide-react";
 import { useEditableList } from "../../useEditableList";
 import { conColorDeIcono, getItineraryIcon, isGlyphIcon, isImageIcon } from "@/helpers/icons";
 import { MomentGlyph } from "../MomentGlyph";
+import { momentFields } from "../MomentFields";
 import { buttonsColorText, lighter } from "@/helpers/functions";
 import OpenCard from "../OpenCard/OpenCard";
 import { ArrowUpRight as MdArrowOutward } from 'lucide-react';
@@ -136,6 +137,8 @@ export default function Card({ ui, invitation, dev, editMode = false, onAddMomen
     </button>
   );
 
+  const campos = momentFields(steps, { editMode, onFieldChange });
+
   const ROW_HEIGHT = 180; // alto mínimo de cada fila (ajústalo a tu diseño)
   const GAP = 0;
 
@@ -162,6 +165,7 @@ export default function Card({ ui, invitation, dev, editMode = false, onAddMomen
           iconSlot={iconSlot}
           renderIcon={renderIconColored}
           addButton={addButton}
+          campos={campos}
         />
       ) : (
       <div
@@ -248,9 +252,9 @@ export default function Card({ ui, invitation, dev, editMode = false, onAddMomen
                       color: content?.dynamic_background?.active ? (content.inverted ? primary : accent) : content.inverted ? accent : accent,
                     }}
                   >
-                    <span style={{ opacity: body.opacity, fontWeight: body.weight + 100, fontSize: "16px" }}>{item.name}</span>
-                    <span style={{ opacity: body.opacity, fontWeight: body.weight - 100, color: lighter(accent, 0.4) ?? "#000" }}>{item.subtext}</span>
-                    <span style={{ opacity: body.opacity, fontWeight: body.weight }}>{item.time}</span>
+                    {campos.name(index, { opacity: body.opacity, fontWeight: body.weight + 100, fontSize: "16px" })}
+                    {campos.place(index, { opacity: body.opacity, fontWeight: body.weight - 100, color: lighter(accent, 0.4) ?? "#000" })}
+                    {campos.time(index, { opacity: body.opacity, fontWeight: body.weight })}
                     <div style={{ marginTop: 6 }}>
                       <Button
                         // Igual que "Eliminar": tocarlo no elige ni arrastra, abre el drawer.
@@ -302,27 +306,7 @@ export default function Card({ ui, invitation, dev, editMode = false, onAddMomen
         })}
 
         {editMode && (
-          <div
-            style={{
-              position: "relative",
-              display: "flex",
-              justifyContent: steps.length % 2 === 0 ? "flex-start" : "flex-end",
-              alignItems: "center",
-              minHeight: 96,
-              width: "100%",
-            }}
-          >
-            <div style={{ width: "44%", margin: "0 2%", display: "flex", justifyContent: "center" }}>
-              <button
-                type="button"
-                className="edit_glass_btn"
-                data-edit-hit
-                onClick={(e) => { e.stopPropagation(); onAddMoment?.(); }}
-              >
-                + Momento
-              </button>
-            </div>
-          </div>
+          <div className="edit_extra">{addButton}</div>
         )}
       </div>
       )}

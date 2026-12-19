@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import styles from "./wallet.module.css";
 import { GiftCard, InvitationUIBundle, NewInvitation } from "@/types/new_invitation";
 import { darker } from "@/helpers/functions";
 import { resolveGiftBrand } from "./classifyGiftCard";
+import { bolsilloSvg, carteraSvg, idDe, relieveTexto } from "../luzRegalos";
 import type { GiftBrand } from "@/lib/giftBrands/cache";
 import { Button, message } from "antd";
 import { EditableText } from "../../EditableText";
@@ -99,6 +100,25 @@ export default function Wallet({ ui, invitation, dev: _dev = false, brands = [],
   const [cards, setCards] = useState<GiftCard[] | null>(null);
 
   const ref = useRef<HTMLDivElement>(null);
+  // Luz y sombra (luzRegalos.ts): el cuerpo y el bolsillo se dibujan a su
+  // tamaño real, que cambia con el ancho de la pantalla.
+  const uid = idDe(useId());
+  const bolsilloRef = useRef<HTMLDivElement>(null);
+  const [medidas, setMedidas] = useState<{ w: number; h: number; pw: number; ph: number } | null>(null);
+  useLayoutEffect(() => {
+    const medir = () => {
+      const a = ref.current;
+      const b = bolsilloRef.current;
+      if (!a || !b) return;
+      const m = { w: a.offsetWidth, h: a.offsetHeight, pw: b.offsetWidth, ph: b.offsetHeight };
+      setMedidas((v) => (v && v.w === m.w && v.h === m.h && v.pw === m.pw && v.ph === m.ph ? v : m));
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    if (ref.current) ro.observe(ref.current);
+    if (bolsilloRef.current) ro.observe(bolsilloRef.current);
+    return () => ro.disconnect();
+  }, []);
   const [messageApi, contextHolder] = message.useMessage();
 
   const content = invitation.gifts;
@@ -106,7 +126,12 @@ export default function Wallet({ ui, invitation, dev: _dev = false, brands = [],
   const primary = invitation.generals?.colors?.primary ?? "#FFFFFF";
   const secondary = invitation.generals?.colors?.secondary ?? "#FFFFFF";
   const fontFamily = invitation.generals.fonts.body?.typeFace;
-  const title = invitation.cover.title.text.value;
+  // Nombre de la cartera: propio (`gifts.names`, editable en la pieza con su
+  // tipografía) o, sin él, el de la portada.
+  const title = invitation.gifts?.names || invitation.cover.title.text.value;
+  // Color de la cartera y de sus textos (los de siempre).
+  const colorCartera = darker(content?.dynamic_background?.active ? (content.inverted ? primary : secondary) : content.inverted ? secondary : primary, 0.95) ?? "#FFFFFF";
+  const colorTexto = content?.dynamic_background?.active ? (content.inverted ? accent : primary) : content.inverted ? primary : accent;
 
 
   const ANIM_MS = 250; // duración de cada fase (match con CSS)
@@ -391,9 +416,10 @@ export default function Wallet({ ui, invitation, dev: _dev = false, brands = [],
           data-edit-hit={editMode || undefined}
           className={invitation.generals.texture !== null ? styles.wallet : styles.wallet_light}
           style={{
-            backgroundColor:
-              darker(content?.dynamic_background?.active ? (content.inverted ? primary : secondary) : content.inverted ? secondary : primary, 0.95) ??
-              "#FFF",
+            // El color y la luz van en el SVG de abajo (cartera).
+            backgroundColor: "transparent",
+            boxShadow: "none",
+            border: "none",
             // Mismo tamaño que en celular también en pantallas grandes (la
             // escala de 0.9 la hacía bastante más grande que en el teléfono).
             transform: "scale(0.7)",
@@ -403,6 +429,9 @@ export default function Wallet({ ui, invitation, dev: _dev = false, brands = [],
             marginBottom:'-44px'
           }}
         >
+          {medidas && (
+            <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: carteraSvg(`${uid}w`, medidas.w, medidas.h, colorCartera, colorTexto) }} />
+          )}
           {bottoms.length > 0 &&
             cards?.map((card, index) => {
               const marca = resolveGiftBrand(card, brands);
@@ -549,30 +578,30 @@ export default function Wallet({ ui, invitation, dev: _dev = false, brands = [],
               debajo quedan los CTA ocultos de las tarjetas cerradas y se volverían
               tappeables sin ser visibles. */}
           <div
+            ref={bolsilloRef}
             onClick={(e) => { e.stopPropagation(); handleReset(); }}
             style={{
-              backgroundColor:
-                darker(content?.dynamic_background?.active ? (content.inverted ? primary : secondary) : content.inverted ? secondary : primary, 0.95) ??
-                "#FFF",
-              borderColor: content.inverted ? `${accent}60` : `${primary}60`,
+              backgroundColor: "transparent",
+              border: "none",
               backgroundImage: "none", // sin textura (ver arriba)
               justifyContent: "space-between",
+              // Nombre a 16 px de la costura izquierda y su base 14 px arriba de la de abajo.
+              padding: "0 0 15px 22px",
               zIndex:10
             }}
             className={`${invitation.generals.texture !== null ? styles.department : styles.department_light} ${styles.one}`}
           >
-            <div className={styles.wallet_col} style={{ fontFamily: fontFamily }}>
+            {medidas && (
+              <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: bolsilloSvg(`${uid}b`, medidas.pw, medidas.ph, colorCartera, colorTexto) }} />
+            )}
+            <div className={styles.wallet_col} style={{ fontFamily: fontFamily, position: "relative", minWidth: 0, maxWidth: "calc(100% - 70px)" }}>
               <span
-                style={{ color: content?.dynamic_background?.active ? (content.inverted ? accent : primary) : content.inverted ? primary : accent }}
+                style={{ color: colorTexto, opacity: 0.85, textShadow: relieveTexto, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}
                 className={styles.wallet_label}
               >
-                {title}
-              </span>
-              <span
-                style={{ color: content?.dynamic_background?.active ? (content.inverted ? accent : primary) : content.inverted ? primary : accent }}
-                className={styles.wallet_sec_label}
-              >
-                {ui.labels.cards}
+                <span onClick={editMode ? (e) => e.stopPropagation() : undefined}>
+                  <EditableText path="gifts.names" value={title ?? ""} editMode={editMode} onFieldChange={onFieldChange} />
+                </span>
               </span>
             </div>
 
@@ -582,12 +611,20 @@ export default function Wallet({ ui, invitation, dev: _dev = false, brands = [],
                 // size="small"
                 onClick={toggleFan}
                 icon={fanOpen
-                  ? <X size={12} style={{ color: content.inverted ? primary : accent }} />
-                  : <Layers2  size={16} style={{ color: content.inverted ? primary : accent }} />
+                  ? <X size={14} style={{ color: colorTexto }} />
+                  : <Layers2  size={16} style={{ color: colorTexto }} />
                 }
+                // Botón normal a 6 px de la esquina de la costura.
                 style={{
+                  position: "absolute",
+                  right: 12,
+                  bottom: 12,
+                  width: 34,
+                  height: 34,
+                  minWidth: 34,
                   backgroundColor: "transparent",
-                  border: `1px solid ${content.inverted ? `${primary}40` : `${accent}40`}`,
+                  border: `1.5px solid ${colorTexto}B3`,
+                  boxShadow: "none",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",

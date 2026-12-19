@@ -1,5 +1,6 @@
 "use client";
 
+import { attrsEncuadre, encuadreDe, estiloEncuadre } from "@/helpers/encuadre";
 import { InvitationUIBundle, NewInvitation, dressLinkUrl } from "@/types/new_invitation";
 import { ELEMENTOS_SOBRE_TEXTURA, ModuleBackdrop, hasModuleBg, moduleBoxExtras } from "../ModuleBackdrop";
 import Image from "next/image";
@@ -16,6 +17,7 @@ import { WebSection } from "../layout/WebSection";
 import web from "../layout/web-section.module.css";
 import { EditableText } from "../EditableText";
 import { BUTTON_STYLES, IMAGE_STYLES, PALETTE_STYLES, pickStyle, StyledImages, StyledPalette, StyledPinButton } from "./DresscodeStyles";
+import { letreros } from "@/helpers/letreros";
 
 // Agregar un color a la paleta (modo edición). El color se agrega al cerrar
 // el selector, no a cada arrastre dentro de él (si no, saldría uno por paso).
@@ -86,13 +88,14 @@ type DresscodeProps = {
   ui?: InvitationUIBundle | null;
   // Modo edición (ver Invitation.tsx): título y descripción encima, fondo,
   // ocultar y separador.
+  lang?: string | null;
   editMode?: boolean;
   onFieldChange?: (_path: string, _value: unknown) => void;
   onFieldTool?: (_field: string, _rect: { x: number; y: number; w: number; h: number }, _section?: string) => void;
   textBar?: boolean; // editor con barras: la paleta se edita en su barra
 };
 
-export const DressCode = forwardRef<HTMLDivElement, DresscodeProps>(function Greeting({ ui, dev, invitation, editMode = false, onFieldChange, onFieldTool, textBar = false }, ref) {
+export const DressCode = forwardRef<HTMLDivElement, DresscodeProps>(function Greeting({ ui, dev, invitation, lang, editMode = false, onFieldChange, onFieldTool, textBar = false }, ref) {
   const content = invitation.dresscode;
   const generals = invitation.generals;
 
@@ -259,8 +262,8 @@ export const DressCode = forwardRef<HTMLDivElement, DresscodeProps>(function Gre
               <FadeIn>
                 <div className={styles.web_images} style={{ width: "100%" }}>
                   {images.map((image, index) => (
-                    <div key={index} className={styles.web_image}>
-                      <Image fill sizes="25vw" alt="" loading="lazy" src={image} style={{ objectFit: "cover" }} />
+                    <div key={index} className={styles.web_image} style={{ overflow: "hidden" }} {...attrsEncuadre("dresscode.frames", image, encuadreDe(content.frames, image))}>
+                      <Image fill sizes="25vw" alt="" loading="lazy" src={image} style={{ objectFit: "cover", ...estiloEncuadre(encuadreDe(content.frames, image)) }} />
                     </div>
                   ))}
                 </div>
@@ -288,7 +291,7 @@ export const DressCode = forwardRef<HTMLDivElement, DresscodeProps>(function Gre
           boxShadow: hasModuleBg(content?.dynamic_background) ? content?.dynamic_background?.shadow ? '0px 0px 12px rgba(0,0,0,0.4)' : '0px 0px 0px rgba(0,0,0,0)' : '0px 0px 0px rgba(0,0,0,0)',
           padding: hasContent ? undefined : 0,
         }}>
-          <ModuleBackdrop bg={content?.dynamic_background} z={0} />
+          <ModuleBackdrop bg={content?.dynamic_background} path="dresscode.dynamic_background.frames" z={0} />
 
         {(hasContent || editMode) && (
         <div className="g_module_info_container" style={{ position: "relative" }}>
@@ -339,6 +342,7 @@ export const DressCode = forwardRef<HTMLDivElement, DresscodeProps>(function Gre
                 fg={fg}
                 sans={sansFont}
                 serif={serifFont}
+                lead={letreros(lang).visteEn}
                 onClick={editMode ? openColorsBar : undefined}
               />
             </FadeIn>
@@ -347,13 +351,13 @@ export const DressCode = forwardRef<HTMLDivElement, DresscodeProps>(function Gre
             <FadeIn>
               <div className={styles.color_palette_cont}>
 
-                <div ref={colorList.listRef} className={styles.dresscode_colors} style={editMode ? { gap: 10 } : undefined}>
+                <div ref={colorList.listRef} className={styles.dresscode_colors}>
                   {content.colors.map((color, index) => editMode ? (
                     <div key={index} {...colorList.rowProps(index, { display: "flex" }, { outlineChild: true })} data-swatch>
                       <div
                         data-edit-card
                         className={styles.dresscode_color}
-                        style={{ borderColor: content?.background ? secondary : primary, backgroundColor: color, marginLeft: 0 }}
+                        style={{ borderColor: content?.background ? secondary : primary, backgroundColor: color }}
                       />
                       {colorList.showDelete(index) && (
                         <button
@@ -386,47 +390,10 @@ export const DressCode = forwardRef<HTMLDivElement, DresscodeProps>(function Gre
               </div>
             </FadeIn>
           )}
-          {/* Sin paleta: el botón para empezarla con un primer color. */}
-          {editMode && !(content?.colors && content.colors.length > 0) && (
-            <AddColor onBar={openColorsBar} onAdd={(hex) => onFieldChange?.("dresscode.colors", [hex])}>
-              {/* Botón secundario, igual que "¿Necesitas inspiración?". */}
-              <Button
-                data-edit-hit
-                icon={<Plus size={14} />}
-                onClick={(e) => e.stopPropagation()}
-                style={{
-                  ...ELEMENTOS_SOBRE_TEXTURA,
-                  backgroundColor: content?.dynamic_background?.active ? (content?.inverted ? primary : secondary) : primary,
-                  color: accent,
-                  boxShadow: "0 0 6px 0 rgba(0, 0, 0, 0.25)",
-                  border: "none",
-                }}
-              >
-                Agregar paleta de colores
-              </Button>
-            </AddColor>
-          )}
 
           {/* Imágenes: en modo edición, tocarlas abre en el editor un mini
               popover encima con todas en fila (agregar, ordenar, borrar). Sin
-              imágenes, un recuadro con "Agregar imágenes" abre lo mismo. */}
-          {editMode && !(content.images_active && (images_src ?? []).length > 0) && (
-            <div className="edit_drawer_empty_box" style={{ minHeight: 200, ...ELEMENTOS_SOBRE_TEXTURA }}>
-              <Button
-                data-edit-hit
-                icon={<Plus size={14} />}
-                onClick={openImagesTool}
-                style={{
-                  backgroundColor: content?.dynamic_background?.active ? (content?.inverted ? primary : secondary) : primary,
-                  color: accent,
-                  boxShadow: "0 0 6px 0 rgba(0, 0, 0, 0.25)",
-                  border: "none",
-                }}
-              >
-                Agregar imágenes
-              </Button>
-            </div>
-          )}
+              imágenes, "Imágenes" (al pie) abre lo mismo. */}
           {content.images_active && (images_src ?? []).length > 0 && (
             <div
               // Estilos del catálogo: todo el ancho, sin el scroll del carrusel.
@@ -448,6 +415,7 @@ export const DressCode = forwardRef<HTMLDivElement, DresscodeProps>(function Gre
                 <StyledImages
                   style={imagesStyle}
                   images={(images_src ?? []).filter(Boolean)}
+                  frames={content.frames}
                   fg={fg}
                   serif={serifFont}
                   editMode={editMode}
@@ -455,13 +423,14 @@ export const DressCode = forwardRef<HTMLDivElement, DresscodeProps>(function Gre
               ) : (images_src ?? []).map((image, index) => (
                 <FadeIn key={index}>
                   <div
-                    style={{ position: "relative", padding: "6px 24px" }}
+                    style={{ position: "relative", padding: "6px 24px", overflow: "hidden" }}
                     key={index}
                     className={`${styles.dresscode_image_container}${editMode ? " edit_hover_card" : ""}`}
+                    {...attrsEncuadre("dresscode.frames", image, encuadreDe(content.frames, image))}
                   >
                     {
                       image &&
-                      <Image fill alt="" loading="lazy" src={image} style={{ objectFit: "cover" }} />
+                      <Image fill alt="" loading="lazy" src={image} style={{ objectFit: "cover", ...estiloEncuadre(encuadreDe(content.frames, image)) }} />
 
                     }
                   </div>
@@ -471,29 +440,7 @@ export const DressCode = forwardRef<HTMLDivElement, DresscodeProps>(function Gre
           )}
 
           {/* Links de inspiración. En modo edición el botón no navega: abre su
-              link para cambiarlo o eliminarlo; sin links hay un "Agregar
-              inspiración". */}
-          {editMode && !(content?.links_active && (content.links ?? []).length > 0) && (
-            <Button
-              data-edit-hit
-              icon={<Plus size={14} />}
-              onClick={(e) => {
-                e.stopPropagation();
-                onFieldChange?.("dresscode", { ...content, links_active: true, links: [""] });
-                if (textBar) openLinkBar(0)(e);
-                else setOpenLink(0);
-              }}
-              style={{
-                ...ELEMENTOS_SOBRE_TEXTURA,
-                backgroundColor: content?.dynamic_background?.active ? (content?.inverted ? primary : secondary) : primary,
-                color: accent,
-                boxShadow: "0 0 6px 0 rgba(0, 0, 0, 0.25)",
-                border: "none",
-              }}
-            >
-              Agregar inspiración
-            </Button>
-          )}
+              link para cambiarlo o eliminarlo; sin links, "Inspiración" al pie. */}
           {content?.links_active && (
             <div className={dev ? "dresscode-links-dev" : "dresscode-links"} style={ELEMENTOS_SOBRE_TEXTURA}>
               {content.links &&
@@ -563,6 +510,39 @@ export const DressCode = forwardRef<HTMLDivElement, DresscodeProps>(function Gre
                     </Button>
                   </FadeIn>
                 ))}
+            </div>
+          )}
+          {/* Lo que falta por agregar, en un renglón al pie que no ocupa alto
+              (.edit_extra): el módulo mide lo mismo que en la invitación. */}
+          {editMode && (
+            <div className="edit_extra" data-gap>
+              {!(content?.colors && content.colors.length > 0) && (
+                <AddColor onBar={openColorsBar} onAdd={(hex) => onFieldChange?.("dresscode.colors", [hex])}>
+                  <button type="button" className="edit_glass_btn" data-edit-hit onClick={(e) => e.stopPropagation()}>
+                    <Plus size={14} /> Paleta
+                  </button>
+                </AddColor>
+              )}
+              {!(content.images_active && (images_src ?? []).length > 0) && (
+                <button type="button" className="edit_glass_btn" data-edit-hit onClick={openImagesTool}>
+                  <Plus size={14} /> Imágenes
+                </button>
+              )}
+              {!(content?.links_active && (content.links ?? []).length > 0) && (
+                <button
+                  type="button"
+                  className="edit_glass_btn"
+                  data-edit-hit
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onFieldChange?.("dresscode", { ...content, links_active: true, links: [""] });
+                    if (textBar) openLinkBar(0)(e);
+                    else setOpenLink(0);
+                  }}
+                >
+                  <Plus size={14} /> Inspiración
+                </button>
+              )}
             </div>
           )}
         </div>

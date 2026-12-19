@@ -1,5 +1,6 @@
 "use client";
 
+import { FondoFoto, Frames } from "@/helpers/encuadre";
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Pin, X } from "lucide-react";
@@ -169,20 +170,24 @@ function Viewer({ images, start, onClose }: { images: string[]; start: number; o
   );
 }
 
-const Photo = ({ src, style, onClick }: { src: string; style?: React.CSSProperties; onClick?: () => void }) => (
+const Photo = ({ src, frames, style, onClick }: { src: string; frames?: Frames; style?: React.CSSProperties; onClick?: () => void }) => (
   <div
     role={onClick ? "button" : undefined}
     tabIndex={onClick ? 0 : undefined}
     onKeyDown={onClick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } } : undefined}
     onClick={onClick}
-    style={{ overflow: "hidden", backgroundImage: `url("${src}")`, backgroundSize: "cover", backgroundPosition: "center", cursor: onClick ? "zoom-in" : undefined, ...style }}
-  />
+    style={{ position: "relative", overflow: "hidden", cursor: onClick ? "zoom-in" : undefined, ...style }}
+  >
+    <FondoFoto src={src} frames={frames} path="dresscode.frames" />
+  </div>
 );
 
 // ── Imágenes ──
-export function StyledImages({ style, images, fg, serif, editMode }: {
+// `frames`: encuadre de cada foto (dresscode.frames, helpers/encuadre).
+export function StyledImages({ style, images, frames, fg, serif, editMode }: {
   style: Exclude<(typeof IMAGE_STYLES)[number], "I1">;
   images: string[];
+  frames?: Frames;
   fg: string;
   serif: string;
   editMode?: boolean;
@@ -202,17 +207,17 @@ export function StyledImages({ style, images, fg, serif, editMode }: {
         <div style={{ width: "100%" }}>
           {n >= 3 ? (
             <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gridTemplateRows: "150px 150px", gap: 8 }}>
-              <Photo src={a} onClick={open(0)} style={{ gridRow: "span 2", borderRadius: 18 }} />
-              <Photo src={b} onClick={open(1)} style={{ borderRadius: 18 }} />
-              <Photo src={c} onClick={open(2)} style={{ borderRadius: 18 }} />
+              <Photo frames={frames} src={a} onClick={open(0)} style={{ gridRow: "span 2", borderRadius: 18 }} />
+              <Photo frames={frames} src={b} onClick={open(1)} style={{ borderRadius: 18 }} />
+              <Photo frames={frames} src={c} onClick={open(2)} style={{ borderRadius: 18 }} />
             </div>
           ) : n === 2 ? (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, height: 308 }}>
-              <Photo src={a} onClick={open(0)} style={{ borderRadius: 18 }} />
-              <Photo src={b} onClick={open(1)} style={{ borderRadius: 18 }} />
+              <Photo frames={frames} src={a} onClick={open(0)} style={{ borderRadius: 18 }} />
+              <Photo frames={frames} src={b} onClick={open(1)} style={{ borderRadius: 18 }} />
             </div>
           ) : (
-            <Photo src={a} onClick={open(0)} style={{ height: 308, borderRadius: 18 }} />
+            <Photo frames={frames} src={a} onClick={open(0)} style={{ height: 308, borderRadius: 18 }} />
           )}
           {viewer}
         </div>
@@ -227,7 +232,7 @@ export function StyledImages({ style, images, fg, serif, editMode }: {
         <div style={{ position: "relative", width: "100%", height: 230 }}>
           {shown.map((src, i) => (
             <div key={i} style={{ position: "absolute", left: "50%", top: 8 + place[i].y, width: 124, marginLeft: -62 + place[i].x, background: "#FFFFFF", padding: "7px 7px 26px", transform: `rotate(${place[i].r}deg)`, boxShadow: "0 10px 20px rgba(0,0,0,.2)", zIndex: place[i].z, boxSizing: "border-box" }}>
-              <Photo src={src} onClick={open(i)} style={{ height: 150 }} />
+              <Photo frames={frames} src={src} onClick={open(i)} style={{ height: 150 }} />
             </div>
           ))}
           {viewer}
@@ -241,7 +246,7 @@ export function StyledImages({ style, images, fg, serif, editMode }: {
         <div style={{ width: "100%", padding: "0 4px", boxSizing: "border-box", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
           {shown.map((src, i) => (
             <div key={i} style={{ position: "relative", aspectRatio: "1", borderRadius: 16, overflow: "hidden" }}>
-              <Photo src={src} onClick={open(i)} style={{ position: "absolute", inset: 0 }} />
+              <Photo frames={frames} src={src} onClick={open(i)} style={{ position: "absolute", inset: 0 }} />
               {i === 3 && extra > 0 && (
                 <span style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.45)", color: "#FFFFFF", display: "grid", placeItems: "center", fontFamily: serif, fontSize: 30, fontWeight: 600, pointerEvents: "none" }}>+{extra}</span>
               )}
@@ -266,8 +271,10 @@ export function StyledImages({ style, images, fg, serif, editMode }: {
                 aria-label="Siguiente foto"
                 onKeyDown={(e) => { if (!editMode && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); next(); } }}
                 onClick={editMode ? undefined : next}
-                style={{ position: "absolute", left: "50%", top: 6, width: 230, height: 300, marginLeft: -115, borderRadius: 20, overflow: "hidden", boxShadow: "0 10px 22px rgba(0,0,0,.2)", zIndex: n - pos, opacity: pos > 2 ? 0 : 1, transform: `translate(${pos * 10}px, ${pos * 8}px) rotate(${[0, 4, -4][pos] ?? 0}deg)`, transition: `transform .5s ${EASE}, opacity .4s`, cursor: editMode ? undefined : "pointer", backgroundImage: `url("${src}")`, backgroundSize: "cover", backgroundPosition: "center" }}
-              />
+                style={{ position: "absolute", left: "50%", top: 6, width: 230, height: 300, marginLeft: -115, borderRadius: 20, overflow: "hidden", boxShadow: "0 10px 22px rgba(0,0,0,.2)", zIndex: n - pos, opacity: pos > 2 ? 0 : 1, transform: `translate(${pos * 10}px, ${pos * 8}px) rotate(${[0, 4, -4][pos] ?? 0}deg)`, transition: `transform .5s ${EASE}, opacity .4s`, cursor: editMode ? undefined : "pointer" }}
+              >
+                <FondoFoto src={src} frames={frames} path="dresscode.frames" />
+              </div>
             );
           })}
           {n > 1 && (

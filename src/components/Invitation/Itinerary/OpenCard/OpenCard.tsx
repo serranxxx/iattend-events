@@ -1,4 +1,5 @@
 import { ItineraryItem, NewInvitation } from "@/types/new_invitation";
+import { attrsEncuadre, encuadreDe, estiloEncuadre } from "@/helpers/encuadre";
 import styles from "./open.module.css";
 import Image from "next/image";
 import { useEffect } from "react";
@@ -6,8 +7,7 @@ import WeatherWidget from "../WeatherApi/WeatherWidget";
 import { getEventDateOnly } from "@/helpers/functions";
 import { ImagePlus, Plus, Star } from "lucide-react";
 import { TimePicker } from "antd";
-import dayjs from "dayjs";
-import customParseFormat from "dayjs/plugin/customParseFormat";
+import { parseTime } from "../momentTime";
 import { EditableText } from "../../EditableText";
 import { useEditableList } from "../../useEditableList";
 import type { MomentItem } from "@/types/new_invitation";
@@ -25,16 +25,6 @@ type CardProps = {
   onFieldChange?: (_path: string, _value: unknown) => void;
   onFieldTool?: (_field: string, _rect: { x: number; y: number; w: number; h: number }, _section?: string) => void;
 };
-
-dayjs.extend(customParseFormat);
-
-// La hora se guarda como "4:00 pm" (igual que el panel de Itinerario).
-const parseTime = (value: string | null | undefined) => {
-  if (!value) return null;
-  const d = dayjs(value.trim(), ["h:mm a", "h:mm A", "HH:mm"], true);
-  return d.isValid() ? d : null;
-};
-
 
 export default function OpenCard({ invitation, dev, item, editMode = false, index = 0, onFieldChange, onFieldTool }: CardProps) {
   const content = invitation.itinerary;
@@ -130,8 +120,8 @@ export default function OpenCard({ invitation, dev, item, editMode = false, inde
         style={{ fontFamily: generals.fonts.body?.typeFace, color: content.inverted ? primary : accent }}
       >
         {item.image ? (
-          <div className={styles.image_header_container} style={{ position: "relative" }}>
-            <Image alt="" fill src={item.image} style={{ objectFit: "cover", width: "100%", height: "100%" }} />
+          <div className={styles.image_header_container} style={{ position: "relative" }} {...attrsEncuadre(`itinerary.object.${index}.frames`, item.image, encuadreDe(item.frames, item.image))}>
+            <Image alt="" fill src={item.image} style={{ objectFit: "cover", width: "100%", height: "100%", ...estiloEncuadre(encuadreDe(item.frames, item.image)) }} />
             {/* Al centro de la imagen, el mismo chip que en la portada y la cita. */}
             <button type="button" className="edit_center_btn edit_center_btn--always" onClick={openImageTool}>
               <ImagePlus size={14} /> Cambiar imagen
@@ -259,7 +249,7 @@ export default function OpenCard({ invitation, dev, item, editMode = false, inde
 
       {item.image && (
         <div className={styles.image_header_container}>
-          <Image alt="" fill src={item.image!} style={{ objectFit: "cover", width: "100%", height: "100%" }} />
+          <Image alt="" fill src={item.image!} style={{ objectFit: "cover", width: "100%", height: "100%", ...estiloEncuadre(encuadreDe(item.frames, item.image)) }} />
         </div>
       )}
 

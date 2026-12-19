@@ -61,53 +61,53 @@
 /* (y en vertical, como el iPad: se ve como celular; misma regla que el layout) */
 @media (max-width: 767px), (orientation: portrait) {
     .date_date {
-        font-size: min(4.1vw, 16px);
-        letter-spacing: min(0.51vw, 2px);
+        font-size: min(calc(4.1 * var(--vw, 1vw)), 16px);
+        letter-spacing: min(calc(0.51 * var(--vw, 1vw)), 2px);
     }
 
     .date_divider,
     .date_divider_dev {
-        margin: min(3.08vw, 12px) 0;
+        margin: min(calc(3.08 * var(--vw, 1vw)), 12px) 0;
     }
 
     .date_row,
     .date_row_dev {
-        gap: min(4.6vw, 18px);
+        gap: min(calc(4.6 * var(--vw, 1vw)), 18px);
         flex-wrap: nowrap;
     }
 
     .date_col {
-        gap: min(2.05vw, 8px);
+        gap: min(calc(2.05 * var(--vw, 1vw)), 8px);
     }
 
     .date_time {
-        font-size: min(6.15vw, 24px);
+        font-size: min(calc(6.15 * var(--vw, 1vw)), 24px);
     }
 
     .date_unit {
-        font-size: min(3.08vw, 12px);
-        letter-spacing: min(0.51vw, 2px);
+        font-size: min(calc(3.08 * var(--vw, 1vw)), 12px);
+        letter-spacing: min(calc(0.51 * var(--vw, 1vw)), 2px);
     }
 }
 
 @media (min-width: 768px) and (orientation: landscape) {
-    .date_date {
+    .date_date:not([data-lienzo] *) {
         font-size: 24px;
     }
 
-    .date_container {
+    .date_container:not([data-lienzo] *) {
         gap: 8px;
     }
 
-    .date_time {
+    .date_time:not([data-lienzo] *) {
         font-size: 36px;
     }
     
-    .date_unit {
+    .date_unit:not([data-lienzo] *) {
         font-size: 18px;
     }
 
-    .date_col {
+    .date_col:not([data-lienzo] *) {
         gap: 16px;
     }
   }

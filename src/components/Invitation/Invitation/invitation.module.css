@@ -36,7 +36,8 @@
    que el footer se alcance a ver. */
 @supports (-webkit-touch-callout: none) {
   .invitation_footer {
-    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 88px);
+    /* --k: la barra no crece con el lienzo (layout/Lienzo). */
+    padding-bottom: calc((env(safe-area-inset-bottom, 0px) + 88px) / var(--k, 1));
   }
 }
 
@@ -549,4 +550,44 @@
     padding-right: 10%;
     box-sizing: border-box;
   }
+}
+
+/* Espacio en blanco (zona `espacio_<sección>`): solo guarda su alto; en el
+   editor, vacío, dice qué es. */
+.espacio {
+  position: relative;
+  width: 100%;
+  isolation: isolate;
+}
+
+.espacio[data-vacio]::after {
+  content: attr(data-vacio);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Poppins", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: rgba(90, 46, 224, 0.55);
+  pointer-events: none;
+}
+
+/* "+ Separador" y "+ Espacio en blanco" lado a lado (solo en edición):
+   mismo ancho y aire que un recuadro solo, con el mínimo espacio entre ellos. */
+.agregarFila {
+  display: flex;
+  gap: 6px;
+  width: calc(100% - 40px);
+  margin: 16px auto;
+}
+.agregarFila > .betweenBlocks {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+}
+.agregarFila :global(.edit_separator) {
+  width: 100%;
+  margin: 0;
 }

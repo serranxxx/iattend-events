@@ -1,0 +1,33 @@
+/* Lienzo de 390 de la invitación (Lienzo.tsx). Adentro se compone igual que la
+   columna de celular (.invitation_main_cont). */
+.lienzoCaja {
+  position: relative;
+  width: 100%;
+  flex: none;
+}
+
+.lienzo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Espacio entre bloques y, en pantallas anchas, lo que sobra a los lados. La
+   portada va a sangre: sus lados los descuentan el texto y la capa. */
+.lienzo > [data-module-zone] {
+  padding: 22px var(--lado-der) 22px var(--lado-izq);
+  box-sizing: border-box;
+}
+
+.lienzo > [data-module-zone="cover"] {
+  padding: 0 0 22px;
+}
+
+.lienzo > [data-separator-of] {
+  padding: 0 var(--lado-der) 0 var(--lado-izq);
+  box-sizing: border-box;
+}
