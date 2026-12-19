@@ -482,6 +482,8 @@ export interface LayerItem {
   // dibujarlo), `erase` = lo que el borrador le quitó.
   brush?: string | null;
   size?: number | null;
+  // Texto suelto: tamaño de letra en % del ancho de la pieza (sin él, sale de `w`).
+  fs?: number | null;
   points?: [number, number][] | null;
   vbW?: number | null;
   vbH?: number | null;

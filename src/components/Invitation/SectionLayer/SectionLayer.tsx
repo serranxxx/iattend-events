@@ -41,6 +41,10 @@ export const LAYER_ICONS: Record<string, React.ComponentType<React.SVGProps<SVGS
 
 // Tamaño de letra = ancho del texto × factor (en cqw).
 const TEXT_FACTOR: Record<string, number> = { title: 0.16, subtitle: 0.1, body: 0.06 };
+// Tamaño de letra de un texto suelto, en % del ancho de la pieza: el propio
+// (`fs`, desde que se estira el recuadro por un lado) o, sin él, sale del
+// ancho como siempre.
+const tamanoTexto = (it: LayerItem) => it.fs ?? it.w * (TEXT_FACTOR[it.variant ?? "body"] ?? 0.06);
 
 const LINE_BORDER: Record<string, string> = {
   solid: "1.5px solid",
@@ -559,7 +563,11 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
     if (!rect) return;
     const { cx, cy } = center(it, rect);
     const d0 = Math.max(4, Math.hypot(e.clientX - cx, e.clientY - cy));
-    track(e, it, (ev) => ({ ...it, w: clamp(it.w * (Math.hypot(ev.clientX - cx, ev.clientY - cy) / d0), 3, 160) }));
+    // Un texto con su propio tamaño de letra escala caja y letra juntas.
+    track(e, it, (ev) => {
+      const w = clamp(it.w * (Math.hypot(ev.clientX - cx, ev.clientY - cy) / d0), 3, 160);
+      return it.kind === "text" && it.fs ? { ...it, w, fs: it.fs * (w / it.w) } : { ...it, w };
+    });
   };
 
   // Estirar una forma por un lado (sin mantener la proporción): "x" cambia el
@@ -599,6 +607,16 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
       const h = enX ? h0 : size;
       const crop = c0 ? alEstirar(c0, nar, lado, w0, w, h) : null;
       if (c0 && !crop) return null;
+      // Texto: los lados cambian el ancho del recuadro; la letra se queda.
+      if (it.kind === "text") {
+        return {
+          ...it,
+          x: ((ncx - rect.left) / rect.width) * 100,
+          y: ((ncy - rect.top) / rect.height) * 100,
+          w: clamp((w / rect.width) * 100, 3, 160),
+          fs: tamanoTexto(it),
+        };
+      }
       return {
         ...it,
         x: ((ncx - rect.left) / rect.width) * 100,
@@ -816,7 +834,7 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
       color,
       fontFamily: it.font || (variant === "title" ? titleFont : bodyFont),
       fontWeight: variant === "title" ? 600 : variant === "subtitle" ? 500 : 400,
-      fontSize: `${it.w * (TEXT_FACTOR[variant] ?? 0.06)}cqw`,
+      fontSize: `${tamanoTexto(it)}cqw`,
     };
     if (editingText === it.id) {
       return (
@@ -937,6 +955,10 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
                 data-side={side}
                 onPointerDown={(e) => startStretch(e, current, side)}
               />
+            ))}
+            {/* Texto: manijas en los lados para el ancho del recuadro (la letra no cambia). */}
+            {!current.locked && current.kind === "text" && !recortando && (["e", "w"] as const).map((side) => (
+              <span key={side} className={styles.sideHandle} data-side={side} onPointerDown={(e) => startStretch(e, current, side)} />
             ))}
             {!current.locked && !recortando && <span className={styles.rotate} onPointerDown={(e) => startRotate(e, current)} />}
           </div>
