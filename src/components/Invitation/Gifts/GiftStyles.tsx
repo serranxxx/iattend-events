@@ -8,6 +8,7 @@ import type { GiftBrand } from "@/lib/giftBrands/cache";
 import { resolveGiftBrand } from "./Wallet/classifyGiftCard";
 import { cajaSvg, idDe, relieveTexto, selloSvg, sobreSvg, sombreado, solapaSvg, tapaSvg, tiraSvg } from "./luzRegalos";
 import { LluviaSobres } from "./LluviaSobres";
+import { EditableText } from "../EditableText";
 
 // Catálogo de la mesa de regalos (handoff "Mesa de Regalos Catálogo"). El
 // estilo vive en gifts.style; "1a" (o vacío) es la cartera de siempre
@@ -105,6 +106,15 @@ export function StyledGifts({ styleId, invitation, ui, brands = [], editMode = f
   const font = invitation.generals?.fonts?.body?.typeFace ?? "Outfit";
   const serif = invitation.generals?.fonts?.titles?.typeFace ?? font;
   const names = invitation.cover?.title?.text?.value ?? "";
+  // Nombre que va en el sobre / caja / lluvia: propio (`gifts.names`, se
+  // escribe en la pieza y su tipografía sale de la barra de texto, como los
+  // demás textos) o, sin él, el de la portada.
+  const nombreGifts = invitation.gifts?.names || names;
+  const nombreEditable = (style?: React.CSSProperties) => (
+    <span onClick={editMode ? (e) => e.stopPropagation() : undefined} style={{ pointerEvents: editMode ? "auto" : "none" }}>
+      <EditableText path="gifts.names" value={nombreGifts} editMode={editMode} onFieldChange={onFieldChange} style={style} />
+    </span>
+  );
   const reduced = reducedMotion();
   const tr = (s: string) => (reduced ? "opacity .3s" : s);
 
@@ -228,7 +238,7 @@ export function StyledGifts({ styleId, invitation, ui, brands = [], editMode = f
   // cerrar, cada uno en su lugar del lienzo (16 px de la costura izquierda y su
   // base 14 px arriba de la de abajo; el botón a 6 px de la esquina de la costura).
   const nombre = ({ left, bottom, size, width }: { left: number; bottom: number; size: number; width: number }) => (
-    <span style={{ position: "absolute", left, bottom, width, zIndex: 22, fontFamily: font, fontSize: size, fontWeight: 700, color: onBox, lineHeight: 1, textAlign: "left", textShadow: relieveTexto, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", pointerEvents: "none" }}>{names}</span>
+    <span style={{ position: "absolute", left, bottom, width, zIndex: 22, fontFamily: font, fontSize: size, fontWeight: 700, color: onBox, lineHeight: 1, textAlign: "left", textShadow: relieveTexto, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", pointerEvents: editMode ? "auto" : "none" }}>{nombreEditable()}</span>
   );
   const boton = ({ left, top, d, Icon, label }: { left: number; top: number; d: number; Icon: React.ElementType; label: string }) => (
     <span
@@ -471,7 +481,7 @@ export function StyledGifts({ styleId, invitation, ui, brands = [], editMode = f
             <div style={{ position: "absolute", inset: 0, padding: "16px 14px 0", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textAlign: "center", color: tinta, boxSizing: "border-box" }}>
               <span style={{ fontFamily: serif, fontSize: 24, lineHeight: 1.1, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>{ui?.labels?.envelopeRain ?? "Lluvia de sobres"}</span>
               <span style={{ width: 36, height: 1.5, background: alpha(tinta, 0.35) }} />
-              <span style={{ fontFamily: font, fontSize: 12.5, opacity: 0.75, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>{names}</span>
+              <span style={{ fontFamily: font, fontSize: 12.5, opacity: 0.75, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>{nombreEditable()}</span>
             </div>
           </div>
           {/* Frente con corte en V y costura */}

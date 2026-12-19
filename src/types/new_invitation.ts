@@ -322,6 +322,8 @@ export interface GiftsSection {
   // Estilo del catálogo ("1a" Cartera, "1c" Sobre, "1e" Baraja, "1f" Girar,
   // "1h" Caja); vacío = "1a", la cartera de siempre.
   style?: string | null;
+  // Nombre en el sobre / caja / cartera (sin él, el de la portada).
+  names?: string | null;
   cards: GiftCard[];
   dynamic_separator: DynamicSeparator;
   dynamic_background: DynamicBackground;

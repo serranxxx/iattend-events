@@ -126,7 +126,9 @@ export default function Wallet({ ui, invitation, dev: _dev = false, brands = [],
   const primary = invitation.generals?.colors?.primary ?? "#FFFFFF";
   const secondary = invitation.generals?.colors?.secondary ?? "#FFFFFF";
   const fontFamily = invitation.generals.fonts.body?.typeFace;
-  const title = invitation.cover.title.text.value;
+  // Nombre de la cartera: propio (`gifts.names`, editable en la pieza con su
+  // tipografía) o, sin él, el de la portada.
+  const title = invitation.gifts?.names || invitation.cover.title.text.value;
   // Color de la cartera y de sus textos (los de siempre).
   const colorCartera = darker(content?.dynamic_background?.active ? (content.inverted ? primary : secondary) : content.inverted ? secondary : primary, 0.95) ?? "#FFFFFF";
   const colorTexto = content?.dynamic_background?.active ? (content.inverted ? accent : primary) : content.inverted ? primary : accent;
@@ -597,7 +599,9 @@ export default function Wallet({ ui, invitation, dev: _dev = false, brands = [],
                 style={{ color: colorTexto, opacity: 0.85, textShadow: relieveTexto, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}
                 className={styles.wallet_label}
               >
-                {title}
+                <span onClick={editMode ? (e) => e.stopPropagation() : undefined}>
+                  <EditableText path="gifts.names" value={title ?? ""} editMode={editMode} onFieldChange={onFieldChange} />
+                </span>
               </span>
             </div>
 
