@@ -45,6 +45,15 @@ const TEXT_FACTOR: Record<string, number> = { title: 0.16, subtitle: 0.1, body: 
 // Tamaño de letra de un texto suelto, en % del ancho de la pieza: el propio
 // (`fs`, desde que se estira el recuadro por un lado) o, sin él, sale del
 // ancho como siempre.
+// Efecto de un texto suelto (barra del elemento → Efecto): "embossed" =
+// grabado, una luz arriba a la izquierda y una sombra abajo a la derecha, en
+// em para que siga al tamaño de la letra. `efectoFuerza` 10–100 (sin él, 50).
+const efectoTexto = (it: LayerItem): React.CSSProperties => {
+  if (it.efecto !== "embossed") return {};
+  const k = (it.efectoFuerza ?? 50) / 100;
+  const d = (0.012 + 0.03 * k).toFixed(3);
+  return { textShadow: `-${d}em -${d}em 0 rgba(255,255,255,${(0.35 + 0.5 * k).toFixed(2)}), ${d}em ${d}em ${(Number(d) * 1.4).toFixed(3)}em rgba(0,0,0,${(0.2 + 0.4 * k).toFixed(2)})` };
+};
 const tamanoTexto = (it: LayerItem) => it.fs ?? it.w * (TEXT_FACTOR[it.variant ?? "body"] ?? 0.06);
 
 const LINE_BORDER: Record<string, string> = {
@@ -841,6 +850,7 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
       ...(it.tx?.weight ? { fontWeight: it.tx.weight } : {}),
       ...(it.tx?.align ? { textAlign: it.tx.align } : {}),
       ...fontExtras(it.tx),
+      ...efectoTexto(it),
     };
     if (editingText === it.id) {
       return (
