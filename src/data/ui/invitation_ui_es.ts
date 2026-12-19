@@ -14,6 +14,7 @@ const uiES: InvitationUIBundle = {
     cards: "Tarjetas de regalo",
     seeGifts: "Ver regalos",
     DiscoverGifts: "Descubre nuestra mesa de regalos",
+    envelopeRain: "Lluvia de sobres",
     registry: "Mesa de regalos",
     transfer: "Transferencia",
     copyAccount: "Copiar cuenta",

@@ -150,3 +150,25 @@ export const bolsilloSvg = (k: string, w: number, h: number, box: string, onBox:
     + `<path d="M6,0.8H${w - 6}" stroke="#fff" stroke-opacity="0.2" stroke-width="1.2"/>`
     + costura(`M6,0V${h - 18}Q6,${h - 6} 18,${h - 6}H${w - 18}Q${w - 6},${h - 6} ${w - 6},${h - 18}V0`, onBox, 0.3), defs);
 };
+
+// ── Lluvia de sobres (1l) ── sobrecito que cae (60 × 40): cuerpo con su
+// degradado de luz, solapa en V con sombra y un punto de lacre en accent. Sin
+// filtros de luz (caen decenas a la vez): solo degradados, para que no pese.
+export const sobrecitoSvg = (k: string, color: string, sello: string) =>
+  svg("0 0 60 40",
+    `<rect x="0.5" y="0.5" width="59" height="39" rx="4" fill="url(#${k}-g)"/>`
+    + `<path d="M1,3L30,24L59,3" fill="none" stroke="#000" stroke-opacity="0.18" stroke-width="1.4"/>`
+    + `<path d="M0.5,4.5Q0.5,0.5 4.5,0.5H55.5Q59.5,0.5 59.5,4.5L32,23Q30,24.5 28,23Z" fill="url(#${k}-s)"/>`
+    + `<path d="M3,36L24,20M57,36L36,20" stroke="#000" stroke-opacity="0.1" stroke-width="1"/>`
+    + `<circle cx="30" cy="22" r="5" fill="url(#${k}-l)"/>`
+    + `<rect x="0.5" y="0.5" width="59" height="39" rx="4" fill="none" stroke="#fff" stroke-opacity="0.25"/>`,
+    `<linearGradient id="${k}-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${sombreado(color, 0.14)}"/><stop offset="1" stop-color="${sombreado(color, -0.14)}"/></linearGradient>`
+    + `<linearGradient id="${k}-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sombreado(color, 0.05)}"/><stop offset="1" stop-color="${sombreado(color, -0.2)}"/></linearGradient>`
+    + `<radialGradient id="${k}-l" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="${sombreado(sello, 0.3)}"/><stop offset="1" stop-color="${sombreado(sello, -0.25)}"/></radialGradient>`);
+
+// Tira de papel que sale del sobre ("Lluvia de sobres"), 250 × 150.
+export const tiraSvg = (k: string, color: string) => {
+  const d = rectR(0, 0, 250, 150, 10);
+  const defs = comunes(k) + filtroRelieve(`${k}-p`, papel, T, { grano: false });
+  return svg("0 0 250 150", `<path d="${d}" fill="#000" filter="url(#${k}-shc)"/>` + pieza(`${k}-p`, d, color) + `<path d="${d}" fill="url(#${k}-luz)"/>`, defs);
+};

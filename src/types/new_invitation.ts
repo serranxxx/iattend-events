@@ -555,6 +555,7 @@ export interface InvitationUIBundle {
     activities: string;
     cards: string;
     DiscoverGifts:string;
+    envelopeRain?: string;
     seeGifts:string;
     // Catálogo de la mesa de regalos (GiftStyles.tsx); opcionales, con texto por defecto.
     registry?: string;

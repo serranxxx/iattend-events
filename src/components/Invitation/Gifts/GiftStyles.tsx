@@ -6,12 +6,15 @@ import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Copy, Gift, MailOp
 import { GiftCard, InvitationUIBundle, NewInvitation } from "@/types/new_invitation";
 import type { GiftBrand } from "@/lib/giftBrands/cache";
 import { resolveGiftBrand } from "./Wallet/classifyGiftCard";
-import { cajaSvg, idDe, relieveTexto, selloSvg, sobreSvg, solapaSvg, tapaSvg } from "./luzRegalos";
+import { cajaSvg, idDe, relieveTexto, selloSvg, sobreSvg, sombreado, solapaSvg, tapaSvg, tiraSvg } from "./luzRegalos";
+import { LluviaSobres } from "./LluviaSobres";
 
 // Catálogo de la mesa de regalos (handoff "Mesa de Regalos Catálogo"). El
 // estilo vive en gifts.style; "1a" (o vacío) es la cartera de siempre
 // (Wallet.tsx, sin cambios). Aquí van 1c Sobre, 1e Baraja, 1f Girar tarjeta y
-// 1h Caja de regalo, con los mismos datos (gifts.cards) y las marcas del
+// 1h Caja de regalo y 1l Lluvia de sobres (un sobre cerrado que, al abrirlo,
+// suelta sobrecitos por toda la pantalla y saca una tira "Lluvia de sobres";
+// no usa tarjetas), con los mismos datos (gifts.cards) y las marcas del
 // catálogo gift_brands.
 //
 // El contenedor (sobre, caja) es del color de la cartera; sus textos siguen
@@ -20,7 +23,7 @@ import { cajaSvg, idDe, relieveTexto, selloSvg, sobreSvg, solapaSvg, tapaSvg } f
 // Modo edición: tocar una tarjeta la elige (la barra "gift_card:N" del editor
 // edita sus datos), "×" la elimina y "+ Tarjeta" agrega otra (hasta 5).
 
-export const GIFT_STYLE_IDS = ["1a", "1c", "1e", "1f", "1h"] as const;
+export const GIFT_STYLE_IDS = ["1a", "1c", "1e", "1f", "1h", "1l"] as const;
 export type GiftStyleId = (typeof GIFT_STYLE_IDS)[number];
 
 const MAX_CARDS = 5;
@@ -118,6 +121,9 @@ export function StyledGifts({ styleId, invitation, ui, brands = [], editMode = f
   const [open, setOpen] = useState(false);
   const [deck, setDeck] = useState(0);
   const [flip, setFlip] = useState<Record<number, boolean>>({});
+  // Lluvia de sobres (1l): número de la vez que llueve (0 = no llueve).
+  const [lluvia, setLluvia] = useState(0);
+  const [lloviendo, setLloviendo] = useState(false);
   useEffect(() => { if (sel !== null && sel >= n) setSel(null); if (deck >= n) setDeck(0); }, [n]);
   // Al cambiar de estilo empieza cerrado.
   useEffect(() => { setSel(null); setOpen(false); setDeck(0); setFlip({}); }, [styleId]);
@@ -236,7 +242,7 @@ export function StyledGifts({ styleId, invitation, ui, brands = [], editMode = f
   );
   const toggle = () => { setOpen((o) => !o); setSel(null); };
 
-  const addBtn = editMode && n < MAX_CARDS ? (
+  const addBtn = editMode && n < MAX_CARDS && styleId !== "1l" ? (
     <div className="edit_extra">
       <button type="button" className="edit_glass_btn" data-edit-hit onClick={addCard}><Plus size={14} /> Tarjeta</button>
     </div>
@@ -250,7 +256,7 @@ export function StyledGifts({ styleId, invitation, ui, brands = [], editMode = f
     </div>
   );
 
-  if (n === 0) return wrap(null);
+  if (n === 0 && styleId !== "1l") return wrap(null);
 
   // Escalonado al abrir sobre / caja: de 1 a 5 tarjetas en el mismo alto.
   const step = (span: number, max: number) => (n > 1 ? Math.min(max, span / (n - 1)) : 0);
@@ -429,6 +435,63 @@ export function StyledGifts({ styleId, invitation, ui, brands = [], editMode = f
           >
             <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: tapaSvg(`${uid}t`, box, accent) }} />
           </div>
+        </Fit>
+      );
+    }
+
+    // ── Lluvia de sobres ──
+    case "1l": {
+      const abrir = () => {
+        const abre = !open;
+        setOpen(abre);
+        if (abre && !reduced) { setLluvia((v) => v + 1); setLloviendo(true); }
+      };
+      const papel = sombreado(box, box === primary ? -0.06 : 0.82);
+      const tinta = sombreado(box, box === primary ? -0.55 : -0.35);
+      const colores = [box, sombreado(box, 0.35), accent, secondary === box ? primary : secondary];
+      return wrap(
+        <Fit canvas={470} height={open ? 470 - 96 : 470 - 228}>
+          {/* Reverso */}
+          {capa(sobreSvg(`${uid}s`, box, onBox).atras, { left: 30, top: 240, width: 315, height: 205 })}
+          {/* Solapa: gira al abrir */}
+          <div
+            aria-hidden
+            style={{ position: "absolute", left: 30, top: 240, width: 315, height: 133, zIndex: open ? 1 : 10, transformOrigin: "50% 0", transform: open && !reduced ? "perspective(900px) rotateX(180deg)" : "perspective(900px) rotateX(0deg)", opacity: open && reduced ? 0 : 1, transition: tr(`transform .6s ${EASE}`), pointerEvents: "none" }}
+            dangerouslySetInnerHTML={{ __html: solapaSvg(`${uid}f`, box, open) }}
+          />
+          {/* Tira que sale del sobre */}
+          <div
+            {...keys(abrir)}
+            aria-label={ui?.labels?.envelopeRain ?? "Lluvia de sobres"}
+            onClick={(e) => { e.stopPropagation(); abrir(); }}
+            style={{ position: "absolute", left: 62.5, top: open ? 108 : 262, width: 250, height: 150, zIndex: 5, transition: tr(`top .7s ${EASE}`), transitionDelay: open ? ".3s" : "0s", cursor: "pointer" }}
+          >
+            <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: tiraSvg(`${uid}r`, papel) }} />
+            <div style={{ position: "absolute", inset: 0, padding: "22px 18px 0", display: "flex", flexDirection: "column", alignItems: "center", gap: 8, textAlign: "center", color: tinta, boxSizing: "border-box" }}>
+              <span style={{ fontFamily: serif, fontSize: 27, lineHeight: 1.05, fontWeight: 600 }}>{ui?.labels?.envelopeRain ?? "Lluvia de sobres"}</span>
+              <span style={{ width: 36, height: 1.5, background: alpha(tinta, 0.35) }} />
+              <span style={{ fontFamily: font, fontSize: 12.5, opacity: 0.75, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>{names}</span>
+            </div>
+          </div>
+          {/* Frente con corte en V y costura */}
+          {capa(sobreSvg(`${uid}s`, box, onBox).frente, { left: 30, top: 240, width: 315, height: 205, zIndex: 9 })}
+          {/* Sello de lacre */}
+          <div aria-hidden style={{ position: "absolute", left: 157.5, top: 334, width: 60, height: 60, zIndex: 11, opacity: open ? 0 : 1, transform: open ? "scale(.6)" : "scale(1)", transition: "opacity .3s, transform .3s", pointerEvents: "none" }}>
+            <div style={{ position: "absolute", inset: 0 }} dangerouslySetInnerHTML={{ __html: selloSvg(`${uid}l`, accent) }} />
+            <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", paddingTop: 2, fontFamily: serif, fontSize: 16, fontWeight: 700, color: shade(accent, 0.55), opacity: 0.9, textShadow: relieveTexto }}>{monogram(names)}</span>
+          </div>
+          {/* Todo el sobre cerrado abre */}
+          {!open && <div {...keys(abrir)} aria-label={ui?.labels?.envelopeRain ?? "Lluvia de sobres"} onClick={(e) => { e.stopPropagation(); abrir(); }} style={{ position: "absolute", left: 30, top: 240, width: 315, height: 205, zIndex: 21, cursor: "pointer" }} />}
+          {nombre({ left: 55, bottom: 44, size: 20, width: 229 })}
+          <span
+            {...keys(abrir)}
+            aria-label={open ? "Cerrar" : "Abrir sobre"}
+            onClick={(e) => { e.stopPropagation(); abrir(); }}
+            style={{ position: "absolute", left: 292, top: 392, zIndex: 22, width: 38, height: 38, borderRadius: "50%", border: `1.5px solid ${alpha(onBox, 0.7)}`, color: onBox, display: "grid", placeItems: "center", cursor: "pointer", boxSizing: "border-box" }}
+          >
+            {open ? <X size={16} /> : <MailOpen size={16} />}
+          </span>
+          {lloviendo && <LluviaSobres vez={lluvia} colores={colores} sello={accent} onFin={() => setLloviendo(false)} />}
         </Fit>
       );
     }

@@ -1,0 +1,44 @@
+.lluvia {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.sobre {
+  position: absolute;
+  top: 0;
+  aspect-ratio: 3 / 2;
+  transform: translate3d(0, -12vh, 0);
+  animation-name: caer;
+  animation-timing-function: cubic-bezier(.35, .1, .6, 1);
+  animation-fill-mode: both;
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .22));
+  will-change: transform;
+}
+
+.giro {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation-name: vaiven;
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: both;
+}
+
+@keyframes caer {
+  0% { transform: translate3d(0, -12vh, 0); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(var(--vaiven), 112vh, 0); opacity: 0; }
+}
+
+@keyframes vaiven {
+  0% { transform: rotate(var(--inclina)) rotateY(0deg); }
+  50% { transform: rotate(calc(var(--inclina) * -1)) rotateY(180deg); }
+  100% { transform: rotate(var(--giro)) rotateY(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lluvia { display: none; }
+}
