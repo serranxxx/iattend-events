@@ -649,7 +649,9 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
       const Icon = LAYER_ICONS[it.icon ?? ""] ?? Heart;
       return <Icon className={styles.icon} color={color} strokeWidth={1.6} />;
     }
-    // Figura (placas, sobres, sello…): SVG armado por helpers/figuras.js.
+    // Figura (placas, sobres, sello…): SVG armado por helpers/figuras.js. Se
+    // voltea dentro del SVG (flipX / flipY), no con CSS: bajo un scale(-1) Chrome
+    // pinta negros sus filtros de luz.
     if (it.kind === "figura") {
       return (
         <FiguraSvg
@@ -839,7 +841,7 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
             data-kind={it.kind}
             data-selected={(editMode && selected === it.id) || undefined}
             data-layer-keep
-            style={{ ...box(it), opacity: it.opacity ?? 1, ...(planoDe(it) === "mezcla" ? { mixBlendMode: "multiply" as const, zIndex: it.z === "back" ? 0 : editMode && current ? 60 : 50 } : {}), ...(it.flipX || it.flipY ? { transform: `translate(-50%, -50%) rotate(${it.rot ?? 0}deg) scale(${it.flipX ? -1 : 1}, ${it.flipY ? -1 : 1})` } : {}) }}
+            style={{ ...box(it), opacity: it.opacity ?? 1, ...(planoDe(it) === "mezcla" ? { mixBlendMode: "multiply" as const, zIndex: it.z === "back" ? 0 : editMode && current ? 60 : 50 } : {}), ...((it.flipX || it.flipY) && it.kind !== "figura" ? { transform: `translate(-50%, -50%) rotate(${it.rot ?? 0}deg) scale(${it.flipX ? -1 : 1}, ${it.flipY ? -1 : 1})` } : {}) }}
             onPointerDown={(e) => startMove(e, it)}
             onDoubleClick={() => { if (editMode && it.kind === "sticker" && !it.locked) { select(it.id); recortarEn(it.id); } if (editMode && it.kind === "text") { select(it.id); setEditingText(it.id); } }}
           >
