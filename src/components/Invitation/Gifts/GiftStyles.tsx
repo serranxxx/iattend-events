@@ -441,16 +441,17 @@ export function StyledGifts({ styleId, invitation, ui, brands = [], editMode = f
 
     // ── Lluvia de sobres ──
     case "1l": {
+      // No se cierra: cada toque vuelve a soltar la lluvia.
       const abrir = () => {
-        const abre = !open;
-        setOpen(abre);
-        if (abre && !reduced) { setLluvia((v) => v + 1); setLloviendo(true); }
+        setOpen(true);
+        if (!reduced) { setLluvia((v) => v + 1); setLloviendo(true); }
       };
       const papel = sombreado(box, box === primary ? -0.06 : 0.82);
       const tinta = sombreado(box, box === primary ? -0.55 : -0.35);
-      const colores = [box, sombreado(box, 0.35), accent, secondary === box ? primary : secondary];
+      // Todos los colores de la paleta (sin repetir).
+      const colores = [...new Set([primary, secondary, accent, c.actions ?? accent].map((x) => x.toUpperCase()))];
       return wrap(
-        <Fit canvas={470} height={open ? 470 - 96 : 470 - 228}>
+        <Fit canvas={470} height={open ? 470 - 150 : 470 - 228}>
           {/* Reverso */}
           {capa(sobreSvg(`${uid}s`, box, onBox).atras, { left: 30, top: 240, width: 315, height: 205 })}
           {/* Solapa: gira al abrir */}
@@ -464,11 +465,11 @@ export function StyledGifts({ styleId, invitation, ui, brands = [], editMode = f
             {...keys(abrir)}
             aria-label={ui?.labels?.envelopeRain ?? "Lluvia de sobres"}
             onClick={(e) => { e.stopPropagation(); abrir(); }}
-            style={{ position: "absolute", left: 62.5, top: open ? 108 : 262, width: 250, height: 150, zIndex: 5, transition: tr(`top .7s ${EASE}`), transitionDelay: open ? ".3s" : "0s", cursor: "pointer" }}
+            style={{ position: "absolute", left: 62.5, top: open ? 168 : 262, width: 250, height: 150, zIndex: 5, transition: tr(`top .7s ${EASE}`), transitionDelay: open ? ".3s" : "0s", cursor: "pointer" }}
           >
             <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: tiraSvg(`${uid}r`, papel) }} />
-            <div style={{ position: "absolute", inset: 0, padding: "22px 18px 0", display: "flex", flexDirection: "column", alignItems: "center", gap: 8, textAlign: "center", color: tinta, boxSizing: "border-box" }}>
-              <span style={{ fontFamily: serif, fontSize: 27, lineHeight: 1.05, fontWeight: 600 }}>{ui?.labels?.envelopeRain ?? "Lluvia de sobres"}</span>
+            <div style={{ position: "absolute", inset: 0, padding: "16px 14px 0", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textAlign: "center", color: tinta, boxSizing: "border-box" }}>
+              <span style={{ fontFamily: serif, fontSize: 24, lineHeight: 1.1, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>{ui?.labels?.envelopeRain ?? "Lluvia de sobres"}</span>
               <span style={{ width: 36, height: 1.5, background: alpha(tinta, 0.35) }} />
               <span style={{ fontFamily: font, fontSize: 12.5, opacity: 0.75, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>{names}</span>
             </div>
@@ -481,15 +482,15 @@ export function StyledGifts({ styleId, invitation, ui, brands = [], editMode = f
             <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", paddingTop: 2, fontFamily: serif, fontSize: 16, fontWeight: 700, color: shade(accent, 0.55), opacity: 0.9, textShadow: relieveTexto }}>{monogram(names)}</span>
           </div>
           {/* Todo el sobre cerrado abre */}
-          {!open && <div {...keys(abrir)} aria-label={ui?.labels?.envelopeRain ?? "Lluvia de sobres"} onClick={(e) => { e.stopPropagation(); abrir(); }} style={{ position: "absolute", left: 30, top: 240, width: 315, height: 205, zIndex: 21, cursor: "pointer" }} />}
+          {<div {...keys(abrir)} aria-label={ui?.labels?.envelopeRain ?? "Lluvia de sobres"} onClick={(e) => { e.stopPropagation(); abrir(); }} style={{ position: "absolute", left: 30, top: 240, width: 315, height: 205, zIndex: 21, cursor: "pointer" }} />}
           {nombre({ left: 55, bottom: 44, size: 20, width: 229 })}
           <span
             {...keys(abrir)}
-            aria-label={open ? "Cerrar" : "Abrir sobre"}
+            aria-label={ui?.labels?.envelopeRain ?? "Lluvia de sobres"}
             onClick={(e) => { e.stopPropagation(); abrir(); }}
             style={{ position: "absolute", left: 292, top: 392, zIndex: 22, width: 38, height: 38, borderRadius: "50%", border: `1.5px solid ${alpha(onBox, 0.7)}`, color: onBox, display: "grid", placeItems: "center", cursor: "pointer", boxSizing: "border-box" }}
           >
-            {open ? <X size={16} /> : <MailOpen size={16} />}
+            <MailOpen size={16} />
           </span>
           {lloviendo && <LluviaSobres vez={lluvia} colores={colores} sello={accent} onFin={() => setLloviendo(false)} />}
         </Fit>

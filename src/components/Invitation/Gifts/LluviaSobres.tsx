@@ -48,7 +48,7 @@ export function LluviaSobres({ vez, colores, sello, onFin }: { vez: number; colo
     <div className={styles.lluvia} aria-hidden>
       {sobres.map((s, i) => (
         <span
-          key={i}
+          key={`${vez}-${i}`}
           className={styles.sobre}
           style={s.style}
         >
