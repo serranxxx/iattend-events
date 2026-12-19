@@ -203,8 +203,17 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
   const shown = items.filter((it) => !it.hidden).map((it) => (draft && draft.id === it.id ? draft : it));
   const current = shown.find((it) => it.id === selected) ?? null;
 
-  const commit = (next: LayerItem[]) => onChange?.(aGuardar(next));
-  const replace = (item: LayerItem) => commit(items.map((it) => (it.id === item.id ? item : it)));
+  // Lo último que se escribió en cada texto (id → texto), hasta que el
+  // editor lo regresa en `items`. Un gesto o un cambio que salga de una copia
+  // anterior (el gesto empezó antes de soltar el texto, o el editor aún no
+  // contesta) no lo pisa: replace / commit lo vuelven a poner.
+  const escritos = useRef<Record<string, string>>({});
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  for (const it of items) if (it.kind === "text" && escritos.current[it.id] === it.text) delete escritos.current[it.id];
+  const conEscrito = (it: LayerItem): LayerItem => (it.kind === "text" && escritos.current[it.id] !== undefined ? { ...it, text: escritos.current[it.id] } : it);
+  const commit = (next: LayerItem[]) => onChange?.(aGuardar(next.map(conEscrito)));
+  const replace = (item: LayerItem) => commit(itemsRef.current.map((it) => (it.id === item.id ? item : it)));
 
   // Texto que se está escribiendo: se guarda al salir por cualquier lado
   // (blur, tocar fuera, Escape, el tablero del editor). Tocar fuera desmonta
@@ -217,7 +226,7 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
     setEditingText(null);
     if (!el || !it) return;
     const text = el.innerText.replace(/\n+$/, "");
-    if (text !== it.text) replace({ ...it, text });
+    if (text !== it.text) { escritos.current[it.id] = text; replace({ ...it, text }); }
   };
 
   // Avisa al editor qué elemento está elegido (HostClient → REMOTE_LAYER_SELECT)
@@ -472,7 +481,8 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
     // Un texto que se está escribiendo y se estira / gira / mueve sin salir
     // antes: lo escrito va con el gesto (si no, el gesto guardaba el texto de
     // antes y se borraba lo escrito).
-    const vivo = editingText === it.id && editableRef.current ? editableRef.current.innerText.replace(/\n+$/, "") : null;
+    const vivo = editingText === it.id && editableRef.current ? editableRef.current.innerText.replace(/\n+$/, "") : (it.kind === "text" ? escritos.current[it.id] ?? null : null);
+    if (vivo !== null && it.kind === "text") escritos.current[it.id] = vivo;
     const conTexto = (x: LayerItem): LayerItem => (vivo !== null && x.kind === "text" ? { ...x, text: vivo } : x);
     let moved = false;
     let last: LayerItem = conTexto(it);
@@ -810,13 +820,22 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
     };
     if (editingText === it.id) {
       return (
+        // Sin hijos de React: el navegador es dueño del texto mientras se
+        // escribe (si React lo reconcilia, un cambio de color o de tamaño
+        // pisaba lo escrito). Se llena una sola vez al montarse.
         <span
+          key={`escribiendo-${it.id}`}
           className={styles.text}
           style={textStyle}
           contentEditable
           suppressContentEditableWarning
+          onInput={(e) => { escritos.current[it.id] = (e.currentTarget as HTMLElement).innerText.replace(/\n+$/, ""); }}
           ref={(el) => {
             editableRef.current = el;
+            if (el && !el.dataset.lleno) {
+              el.dataset.lleno = "1";
+              el.innerText = escritos.current[it.id] ?? it.text ?? "";
+            }
             if (el && document.activeElement !== el) {
               el.focus();
               const r = document.createRange();
@@ -829,12 +848,10 @@ export function SectionLayer({ section, items: guardados, editMode = false, acce
           onPointerDown={(e) => e.stopPropagation()}
           onKeyDown={(e) => { if (e.key === "Escape") (e.target as HTMLElement).blur(); }}
           onBlur={finishText}
-        >
-          {it.text}
-        </span>
+        />
       );
     }
-    return <span className={styles.text} style={textStyle}>{it.text}</span>;
+    return <span key={`texto-${it.id}`} className={styles.text} style={textStyle}>{conEscrito(it).text}</span>;
   };
 
   const planoDe = (it: LayerItem) => (it.blend && (it.kind === "sticker" || it.kind === "icon" || it.kind === "figura") ? "mezcla" : it.z === "back" ? "back" : "front");
