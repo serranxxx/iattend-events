@@ -22,8 +22,19 @@ type Rect = { x: number; y: number; w: number; h: number };
 const buscar = (o: Objetivo) => {
   const lista = document.querySelectorAll<HTMLElement>(`[data-encuadre="${CSS.escape(o.path)}"]`);
   const todos = Array.from(lista).filter((el) => el.dataset.encuadreSrc === o.src);
-  // Varios (carrusel, galería en dos lugares): el que se ve.
-  return todos.find((el) => el.getBoundingClientRect().width > 0 && getComputedStyle(el).visibility !== "hidden") ?? todos[0] ?? null;
+  // Varios (carrusel, galería en dos lugares, la tarjeta de la lista y su
+  // detalle abierto encima): el que se ve, o sea el que queda más arriba en
+  // la pila de su centro (elementsFromPoint, que también ve las fotos de
+  // fondo con z-index negativo y atraviesa la capa del encuadre).
+  const visibles = todos.filter((el) => el.getBoundingClientRect().width > 0 && getComputedStyle(el).visibility !== "hidden");
+  if (visibles.length < 2) return visibles[0] ?? todos[0] ?? null;
+  const nivel = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    const pila = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const k = pila.findIndex((h) => h === el || el.contains(h));
+    return k < 0 ? Infinity : k;
+  };
+  return visibles.reduce((a, b) => (nivel(b) < nivel(a) ? b : a));
 };
 const encuadreDel = (el: HTMLElement): Encuadre => ({
   z: Number(el.dataset.encuadreZ) || 1,
